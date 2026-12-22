@@ -1,0 +1,19 @@
+import { DashboardView } from "@/components/dashboard/dashboard-view";
+import { getDashboardData } from "@/lib/dashboard-data";
+import { createClient } from "@/lib/supabase/server";
+
+export const metadata = { title: "Dasbor · Areka UTBK Intelligence" };
+
+export default async function DashboardPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const [data, profile] = await Promise.all([
+    getDashboardData(supabase),
+    supabase.from("profiles").select("display_name").eq("id", user!.id).maybeSingle(),
+  ]);
+  const name = profile.data?.display_name || user!.email?.split("@")[0] || "Pengguna";
+
+  return <DashboardView data={data} name={name} targetDate={process.env.NEXT_PUBLIC_UTBK_DATE} />;
+}

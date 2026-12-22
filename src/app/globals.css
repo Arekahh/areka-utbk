@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/* Token desain dari HANDOFF bagian 3 (Tailwind v4: dideklarasikan lewat @theme) */
+@theme {
+  --color-bg: #e8edf5;
+  --color-primary: #34445c;
+  --color-ink: #202b3c;
+  --color-accent: #9cb8d8;
+  --color-mid: #4f6a90;
+  --color-soft: #d6e2f1;
+  --color-line: #e3e9f2;
+  --color-card: #ffffff;
+  --color-text: #283344;
+  --color-muted: #52627a;
+  --color-danger: #8a2f3b;
+
+  --font-display: var(--font-sora), system-ui, sans-serif;
+  --font-body: var(--font-jakarta), system-ui, sans-serif;
+
+  --radius-hero: 36px;
+  --radius-card: 28px;
+  --radius-pill: 22px;
+  --radius-btn: 18px;
+
+  --shadow-card: 0 8px 22px rgba(32, 43, 60, 0.08);
+  --shadow-hero: 0 18px 40px rgba(52, 68, 92, 0.14);
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at 12% 0%, #f6f8fc 0, rgba(246, 248, 252, 0) 42%),
+    #e8edf5;
+  color: #283344;
+  font-family: var(--font-body);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #34445c;
+  outline-offset: 3px;
+}
