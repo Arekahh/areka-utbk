@@ -281,7 +281,7 @@ export function DashboardView({
         ) : (
           <span>Semua angka dihitung dari tryout yang kamu simpan. Tidak ada data contoh di halaman ini.</span>
         )}
-        <span>Stella adalah maskot orisinal. Ilustrasi berlisensi milikmu bisa menggantikannya di area hero.</span>
+        <span>Stella, maskot Areka.</span>
       </footer>
     </div>
   );

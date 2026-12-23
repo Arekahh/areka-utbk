@@ -1,88 +1,81 @@
 "use client";
-import { useState } from "react";
-import { parseKey, sameAnswer } from "@/lib/answer-key";
+import { useEffect, useState } from "react";
+import { createBrowserSupabase } from "@/lib/supabase/client";
+import { Viewer } from "./viewer";
+import { Answers } from "./answers";
+import { StellaHead } from "@/components/mascot/stella";
 
-type Saved = { count: number; answers: Record<number, string>; key: string; done: boolean };
-const empty: Saved = { count: 20, answers: {}, key: "", done: false };
-const box = "rounded-btn border border-line bg-card px-3 py-2";
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 
 export default function LatihanPage() {
-  const [file, setFile] = useState<{ name: string; url: string } | null>(null);
-  const [s, setS] = useState<Saved>(empty);
+  const [db] = useState(() => (url && anon ? createBrowserSupabase(url, anon) : null));
+  const [files, setFiles] = useState<string[]>([]);
+  const [open, setOpen] = useState("");
+  const [msg, setMsg] = useState("Memuat daftar modul...");
+  const [version, setVersion] = useState(0);
 
-  const storeKey = (name: string) => `areka-latihan:${name}`;
-  function update(next: Saved) {
-    setS(next);
-    try { if (file) localStorage.setItem(storeKey(file.name), JSON.stringify(next)); } catch {}
-  }
-  function open(f?: File) {
-    if (!f) return;
-    if (file) URL.revokeObjectURL(file.url);
-    let saved = empty;
-    try { saved = { ...empty, ...JSON.parse(localStorage.getItem(storeKey(f.name)) ?? "{}") }; } catch {}
-    setS(saved);
-    setFile({ name: f.name, url: URL.createObjectURL(f) });
+  useEffect(() => {
+    if (!db) return;
+    (async () => {
+      const { data: auth } = await db.auth.getUser();
+      if (!auth.user) return setMsg("Sesi habis, login ulang.");
+      const dir = `${auth.user.id}/modules`;
+      const { data, error } = await db.storage.from("uploads").list(dir, { limit: 100 });
+      if (error) return setMsg(`Gagal memuat: ${error.message}`);
+      setFiles(data.map((f) => `${dir}/${f.name}`));
+      setMsg(data.length ? "" : "Belum ada modul. Unggah PDF pertamamu.");
+    })();
+  }, [db, version]);
+
+  async function upload(file?: File) {
+    if (!db || !file) return;
+    if (file.size > 15 * 1024 * 1024) return setMsg("Ukuran PDF maksimal 15 MB.");
+    const { data: auth } = await db.auth.getUser();
+    if (!auth.user) return setMsg("Sesi habis, login ulang.");
+    setMsg("Mengunggah...");
+    const name = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]+/g, "_")}`;
+    const path = `${auth.user.id}/modules/${name}`;
+    const { error } = await db.storage.from("uploads").upload(path, file, { contentType: "application/pdf" });
+    if (error) return setMsg(`Gagal mengunggah: ${error.message}`);
+    setMsg("Tersimpan.");
+    setVersion((v) => v + 1);
+    setOpen(path);
   }
 
-  const key = parseKey(s.key);
-  const numbers = Array.from({ length: s.count }, (_, i) => i + 1);
-  const graded = numbers.filter((n) => key.has(n) && !key.get(n)!.unsure);
-  const right = graded.filter((n) => sameAnswer(s.answers[n] ?? "", key.get(n)!.answer)).length;
+  async function remove() {
+    if (!db || !confirm("Hapus modul ini beserta coretan dan jawabannya?")) return;
+    const { error } = await db.storage.from("uploads").remove([open]);
+    if (error) return setMsg(`Gagal menghapus: ${error.message}`);
+    const rows = await Promise.all(["module_strokes", "module_answers"].map((t) => db.from(t).delete().eq("path", open)));
+    const failed = rows.find((r) => r.error)?.error;
+    setOpen("");
+    setVersion((v) => v + 1);
+    if (failed) alert(`Modul terhapus, tapi datanya belum: ${failed.message}`);
+  }
+
+  const title = (p: string) => p.split("/").pop()!.replace(/^\d+-/, "").replace(/_/g, " ");
 
   return (
     <div className="space-y-4">
-      <h1 className="font-display text-3xl font-bold text-ink">Latihan dari PDF</h1>
-      <p className="text-muted">PDF tidak diunggah. Jawaban dan kunci hanya tersimpan di browser ini.</p>
-      <input type="file" accept="application/pdf" aria-label="Pilih PDF" onChange={(e) => open(e.target.files?.[0])} />
-      {file && (
-        <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
-          <div>
-            <a className="underline" href={file.url} target="_blank" rel="noreferrer">Buka PDF di tab baru</a>
-            <iframe src={file.url} title={file.name} className="mt-2 h-[80vh] w-full rounded-card border border-line" />
-          </div>
-          <div className="space-y-3 lg:max-h-[80vh] lg:overflow-y-auto">
-            <label className="block">Jumlah soal{" "}
-              <input type="number" min={1} max={200} value={s.count} className={`${box} w-24`}
-                onChange={(e) => update({ ...s, count: Math.min(200, Math.max(1, Number(e.target.value) || 1)) })} />
-            </label>
-            {numbers.map((n) => {
-              const k = key.get(n);
-              return (
-                <div key={n}>
-                  <label className="flex items-center gap-2">
-                    <span className="w-8">{n}.</span>
-                    <input className={`${box} w-full`} value={s.answers[n] ?? ""} disabled={s.done}
-                      onChange={(e) => update({ ...s, answers: { ...s.answers, [n]: e.target.value } })} />
-                  </label>
-                  {s.done && (
-                    <p className="ml-10 text-sm text-muted">
-                      {!k ? "Tidak ada kunci" : k.unsure ? `Ragu (${k.answer}), tidak dinilai`
-                        : sameAnswer(s.answers[n] ?? "", k.answer) ? "Benar"
-                        : `${s.answers[n]?.trim() ? "Salah" : "Kosong"}, kunci: ${k.answer}`}
-                      {k?.note && `. ${k.note}`}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-            {s.done ? (
-              <>
-                <p className="font-display text-xl text-ink">Perkiraan: {right} benar dari {graded.length} soal yang dinilai</p>
-                <p className="text-sm text-muted">Kunci dari luar, belum diverifikasi. Bukan skor IRT.</p>
-                <button className={box} onClick={() => update({ ...s, done: false })}>Ubah jawaban atau kunci</button>
-              </>
-            ) : (
-              <>
-                <textarea className={`${box} h-32 w-full`} aria-label="Kunci jawaban" value={s.key}
-                  placeholder="Tempel kunci setelah selesai: 1 | C | yakin | pembahasan"
-                  onChange={(e) => update({ ...s, key: e.target.value })} />
-                <button className="rounded-btn bg-primary px-4 py-2 text-white disabled:opacity-50"
-                  disabled={key.size === 0} onClick={() => update({ ...s, done: true })}>
-                  Nilai ({key.size} kunci terbaca)
-                </button>
-              </>
-            )}
-          </div>
+      <h1 className="font-display text-3xl font-bold text-ink">Modul latihan</h1>
+      <input type="file" accept="application/pdf" aria-label="Unggah PDF modul" onChange={(e) => upload(e.target.files?.[0])} />
+      <p role="status" className="text-muted">{msg}</p>
+      <ul className="flex flex-wrap gap-2">
+        {files.map((p) => (
+          <li key={p}>
+            <button className="rounded-btn border border-line bg-card px-3 py-2" aria-pressed={open === p} onClick={() => setOpen(p)}>
+              {title(p)}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {!open && <StellaHead mood="calm" className="w-28" />}
+      {db && open && (
+        <div key={open} className="space-y-4">
+          <button className="underline" onClick={remove}>Hapus modul ini</button>
+          <Viewer db={db} path={open} />
+          <Answers db={db} path={open} />
         </div>
       )}
     </div>

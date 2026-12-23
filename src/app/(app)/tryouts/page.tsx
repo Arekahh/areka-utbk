@@ -27,7 +27,7 @@ export default async function TryoutsPage({ searchParams }: { searchParams: Prom
 
       {tryouts.length === 0 ? (
         <div className="flex flex-col items-start gap-3 rounded-card bg-card p-8 shadow-card">
-          <StellaHead className="w-20" />
+          <StellaHead mood="happy" className="w-20" />
           <h2 className="m-0 font-display text-xl font-bold text-ink">Belum ada tryout</h2>
           <p className="m-0 text-text">Catat tryout pertamamu. Skor, grafik, dan akurasi per subtes dihitung otomatis dari yang kamu simpan.</p>
           <Link href="/tryouts/new" className={buttonVariants({ size: "sm" })}>

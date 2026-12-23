@@ -23,7 +23,7 @@ Keputusan yang diambil di bagian ini:
 
 Bagian kedua (baru dimulai): `src/lib/ai/answers.ts` menormalkan hasil baca jawaban per soal (teruji unit). BELUM tersambung: prompt, route, layar konfirmasi, dan penyimpanan ke `question_attempts` (catatan: `questions.body` wajib diisi, jadi perlu migrasi `005` atau menunggu teks soal dari PDF).
 
-`/latihan`: buka PDF lokal, isi jawaban, tempel kunci dari AI luar, nilai (tersimpan di localStorage saja, tanpa database).
+`/latihan`: modul PDF diunggah ke bucket `uploads` (`{uid}/modules/`), dicoret per halaman (PDF.js + canvas), coretan di `module_strokes` (migrasi 005). Berikutnya: kunci (teks/PDF) dan penilaian (`lib/answer-key.ts` sudah ada), lalu TO masuk dasbor + topik. Sudah ada juga: jawaban + kunci teks + penilaian (`module_answers`, migrasi 006), hapus modul, maskot gambar di `public/mascot`. Belum: kunci dari PDF, TO masuk dasbor, topik, rekomendasi.
 
 Belum ada: screenshot jawaban benar/salah per soal, parsing PDF, pencocokan soal, review AI (sisa Fase 2), rekomendasi "Hari ini belajar apa?" (dasbor menampilkan keadaan kosong, bukan data karangan), bank soal, kuis, ruang ujian, whiteboard, Notion sync, deployment.
 
@@ -43,7 +43,7 @@ Semua angka di `/pratinjau` dan `src/lib/sample-data.ts` adalah **data contoh**.
 - Rekomendasi "Hari ini belajar apa?" tidak boleh menyarankan topik hanya karena akurasinya rendah kalau jumlah soalnya sedikit. Mockup menampilkan contohnya sebagai item putus-putus.
 - Notion: mulai dari import dan export yang aman. Jangan asumsikan skema database Notion, jangan menimpa data tanpa pemetaan dan konfirmasi. Aplikasi harus tetap jalan saat Notion mati.
 - Tidak boleh ada tombol dekoratif. Fitur yang belum jalan harus punya batas integrasi yang jelas, bukan pura-pura berfungsi.
-- Maskot: **Stella** adalah karakter orisinal. Jangan memakai gambar resmi karakter berhak cipta (termasuk Ryo Yamada) tanpa lisensi. Kalau pemilik proyek punya ilustrasi berlisensi, taruh di slot hero.
+- Maskot: **Stella**, kini memakai ilustrasi dari pemilik proyek. Jangan memakai gambar resmi karakter berhak cipta (termasuk Ryo Yamada) tanpa lisensi. Kalau pemilik proyek punya ilustrasi berlisensi, taruh di slot hero.
 
 ## 3. Sistem desain
 
