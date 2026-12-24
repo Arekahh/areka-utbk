@@ -110,14 +110,14 @@ function Page({ doc, n, ratio, db, path, draw, report, queueRef, onInk, touch, s
     <div ref={box} data-page={n} className={`relative w-full border border-line bg-white ${marked === n ? "ribboned" : ""}`} style={{ aspectRatio: ratio }}>
       <canvas ref={pdf} className="block h-full w-full" />
       <canvas ref={ink} className="absolute inset-0 h-full w-full"
-        style={{ touchAction: draw ? "none" : "pan-x pan-y", cursor: draw ? "crosshair" : "auto" }}
+        style={{ touchAction: draw ? "pinch-zoom" : "pan-x pan-y pinch-zoom", cursor: draw ? "crosshair" : "auto" }}
         onPointerDown={(e) => {
           if (!draw || !ready || !e.isPrimary || e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           current.current = [point(e)];
         }}
         onPointerMove={(e) => { if (current.current && e.isPrimary) { current.current.push(point(e)); paint(); } }}
-        onPointerUp={end} onPointerCancel={end} />
+        onPointerUp={end} onPointerCancel={() => { current.current = null; paint(); }} />
       <span className="pointer-events-none absolute bottom-1 right-2 text-xs text-muted">{n}</span>
     </div>
   );

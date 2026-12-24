@@ -4,6 +4,8 @@ Dokumen ini merangkum semua yang sudah diputuskan dan dikerjakan, supaya AI atau
 
 ## 0. Terbaru (24 Des 2026)
 
+- Cubit dua jari di halaman PDF diizinkan (`touch-action: pinch-zoom`), juga di mode coret. Belum diuji di HP; mode buku balik tidak diubah.
+
 - Penampil PDF: toolbar tersembunyi di balik tombol kecil, ada zoom 50-300% (bukan di mode buku balik). Stella hilang saat layar penuh.
 
 - Latihan punya mode layar penuh (CSS, Esc keluar). Stella bisa digeser, dilempar, atau diumpetin; posisi di localStorage. Belum diuji di browser/HP.
