@@ -82,3 +82,20 @@ body { background: radial-gradient(var(--color-line) 1.5px, transparent 1.5px) 0
 }
 @keyframes ribbon-drop { from { transform: translateY(-110%); } }
 @media (prefers-reduced-motion: reduce) { .ribboned::after { animation: none; } }
+
+/* Tombol unggah: besar dan jelas, bukan teks kecil */
+input[type="file"] { max-width: 100%; cursor: pointer; }
+input[type="file"]::file-selector-button {
+  margin: 4px 12px 4px 0; padding: 12px 20px; font: inherit; font-weight: 700; cursor: pointer;
+  background: var(--color-soft); color: var(--color-ink); border: 2px solid var(--color-ink); box-shadow: 3px 3px 0 var(--color-ink);
+}
+
+/* Stella mengambang */
+@keyframes bob { 50% { transform: translateY(-7px); } }
+@keyframes pop { 30% { transform: scale(1.18) rotate(-6deg); } 60% { transform: scale(0.95) rotate(4deg); } }
+.buddy-head img { animation: bob 2.6s ease-in-out infinite; }
+.buddy-head { animation: pop 0.6s ease-out; }
+@media (prefers-reduced-motion: reduce) { .buddy-head, .buddy-head img { animation: none; } }
+body { padding-bottom: 6rem; }
+/* Mode fokus: sembunyikan header */
+.focus-mode header { display: none; }

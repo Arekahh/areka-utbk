@@ -8,6 +8,9 @@ const LINKS = [
   { href: "/dashboard", label: "Dasbor" },
   { href: "/tryouts", label: "Tryout" },
   { href: "/latihan", label: "Latihan" },
+  { href: "/ulang", label: "Ulangi" },
+  { href: "/belajar", label: "Belajar" },
+  { href: "/cari", label: "Cari" },
   { href: "/chat", label: "Stella" },
 ];
 

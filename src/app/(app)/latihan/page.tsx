@@ -23,7 +23,7 @@ export default function LatihanPage() {
   const [folder, setFolder] = useState("");
 
   // null = belum termuat, supaya label tidak sempat salah.
-  const [saved, setSaved] = useState<Record<string, { answers?: string; done?: boolean; tamat?: boolean }> | null>(null);
+  const [saved, setSaved] = useState<Record<string, { answers?: string; done?: boolean; tamat?: boolean; status?: ModuleStatus }> | null>(null);
   const [inked, setInked] = useState<Set<string>>(new Set());
   const [marked, setMarked] = useState("");
 
@@ -58,6 +58,11 @@ export default function LatihanPage() {
         setOpen(mark.path);
       }
       const dir = `${auth.user.id}/modules`;
+      const wanted = new URLSearchParams(location.search).get("buka");
+      if (wanted && !wanted.includes("/")) {
+        history.replaceState(null, "", "/latihan");
+        setOpen(`${dir}/${wanted}`);
+      }
       const { data, error } = await db.storage.from("uploads").list(dir, { limit: 100 });
       if (error) return setMsg(`Gagal memuat: ${error.message}`);
       setFiles(data.map((f) => `${dir}/${f.name}`));
@@ -83,6 +88,16 @@ export default function LatihanPage() {
     if (Object.keys(added).length) await organize(folders, { ...placed, ...added });
     setMsg(failed.length ? `Gagal: ${failed.join(", ")}` : `${list.length} file tersimpan.`);
     setVersion((v) => v + 1);
+  }
+
+  async function move(path: string, status: ModuleStatus) {
+    if (!db || !saved || !path.includes("/modules/") || moduleStatus(saved[path], inked.has(path) || marked === path) === status) return;
+    const old = await db.from("module_answers").select("data").eq("path", path).maybeSingle();
+    if (old.error) return setMsg(`Gagal memindahkan: ${old.error.message}`);
+    const data = { answers: "", key: "", done: false, ...old.data?.data, status };
+    const { error } = await db.from("module_answers").upsert({ path, data }, { onConflict: "user_id,path" });
+    if (error) return setMsg(`Gagal memindahkan: ${error.message}`);
+    setSaved((s) => ({ ...s, [path]: data }));
   }
 
   async function organize(nextFolders: string[], nextPlaced: Record<string, string>) {
@@ -114,7 +129,12 @@ export default function LatihanPage() {
   return (
     <div className="space-y-4">
       <h1 className="font-display text-3xl font-bold text-ink">Modul latihan</h1>
-      <input type="file" accept="application/pdf" multiple aria-label="Unggah PDF modul" onChange={(e) => { upload([...(e.target.files ?? [])]); e.target.value = ""; }} />
+      <label className="block cursor-pointer border-2 border-dashed border-ink bg-card p-5 text-center font-bold text-ink"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => { e.preventDefault(); upload([...e.dataTransfer.files].filter((f) => f.type === "application/pdf")); }}>
+        Ketuk di sini atau seret PDF ke kotak ini
+        <input type="file" accept="application/pdf" multiple className="mx-auto mt-3 block" onChange={(e) => { upload([...(e.target.files ?? [])]); e.target.value = ""; }} />
+      </label>
       <p role="status" className="text-muted">{msg}</p>
       <div className="flex flex-wrap gap-2">
         {["", ...folders].map((f) => (
@@ -133,7 +153,9 @@ export default function LatihanPage() {
               .filter((p) => (!folder || placed[p] === folder) && moduleStatus(saved[p], inked.has(p) || marked === p) === status)
               .sort((a, b) => title(a).localeCompare(title(b), "id", { numeric: true }));
             return (
-              <section key={status} aria-label={MODULE_STATUS[status].label} className="min-w-0 py-4 md:px-4 md:py-0 md:first:pl-0 md:last:pr-0">
+              <section key={status} aria-label={MODULE_STATUS[status].label}
+                onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); move(e.dataTransfer.getData("text/plain"), status); }}
+                className="min-w-0 py-4 md:px-4 md:py-0 md:first:pl-0 md:last:pr-0">
                 <h2 className={`mb-4 flex items-center justify-between gap-2 border-2 border-ink px-3 py-2 text-sm font-bold text-ink shadow-card ${MODULE_STATUS[status].look}`}>
                   {MODULE_STATUS[status].label}
                   <span className="border-2 border-ink bg-card px-2">{list.length}</span>
@@ -141,7 +163,7 @@ export default function LatihanPage() {
                 {!list.length && <p className="border-2 border-dashed border-ink/30 px-3 py-6 text-center text-sm text-muted">Kosong</p>}
                 <ul className="m-0 flex list-none flex-col gap-3 p-0">
                   {list.map((p) => (
-                    <li key={p} className={`flex gap-3 border-2 border-ink p-2 shadow-card ${open === p ? "bg-soft" : "bg-card"}`}>
+                    <li key={p} draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", p)} className={`flex gap-3 border-2 border-ink p-2 shadow-card ${open === p ? "bg-soft" : "bg-card"}`}>
                       <button className="w-16 flex-none self-start border-0! shadow-none!" aria-label={`Buka ${title(p)}`} onClick={() => setOpen(p)}>
                         <Thumb db={db} path={p} />
                       </button>
@@ -153,6 +175,10 @@ export default function LatihanPage() {
                           value={placed[p] ?? ""} onChange={(e) => organize(folders, { ...placed, [p]: e.target.value })}>
                           <option value="">Tanpa folder</option>
                           {folders.map((f) => <option key={f}>{f}</option>)}
+                        </select>
+                        <select aria-label={`Pindahkan ${title(p)}`} className="w-full bg-card px-1 py-1 text-xs" value={status}
+                          onChange={(e) => move(p, e.target.value as ModuleStatus)}>
+                          {(["belum", "proses", "tamat"] as ModuleStatus[]).map((x) => <option key={x} value={x}>{MODULE_STATUS[x].label}</option>)}
                         </select>
                       </div>
                     </li>

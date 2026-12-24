@@ -1,4 +1,6 @@
 "use client";
+import { useFocus } from "@/lib/focus";
+import { MathText } from "@/components/math-text";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cleanTopic } from "@/lib/analytics/topic-name";
@@ -17,6 +19,12 @@ export function Grid({ db, tryoutId, refresh = 0 }: { db: SupabaseClient; tryout
   const [filled, setFilled] = useState<Set<string> | null>(null); // subtes yang sudah punya hasil
   const [writes, setWrites] = useState(0);
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [seen, setSeen] = useState<number | null>(null);
+  const q = questions.find((x) => x.number === seen);
+  const picked = subjects.find((s) => s.id === subject)?.name;
+  useFocus(!picked ? "" : `Melihat hasil tryout subtes ${picked}: ${marks?.filter((m) => m === "B").length ?? 0} benar dari ${marks?.length ?? 0}. ` +
+    (q ? `Soal no ${q.number} (${q.topic}): ${q.question} Pilihan: ${q.options.map((o, i) => `${"ABCDE"[i]}. ${o}`).join(" | ")} Kunci ${q.key || "?"}, jawaban user ${q.mine || "kosong"}.`
+      : `Nomor salah/kosong: ${questions.filter((x) => x.status !== "B").map((x) => `${x.number} ${x.topic}`).join(", ")}`));
   const latest = useRef(""); // abaikan balasan dari subtes yang sudah ditinggalkan
 
   useEffect(() => {
@@ -144,12 +152,12 @@ export function Grid({ db, tryoutId, refresh = 0 }: { db: SupabaseClient; tryout
       )}
       <p role="status">{msg}</p>
       {questions.map((q) => (
-        <details key={q.number} className="border-2 border-ink p-2">
+        <details key={q.number} onToggle={(e) => e.currentTarget.open && setSeen(q.number)} className="border-2 border-ink p-2">
           <summary>No. {q.number} {{ B: "✓ benar", S: "✕ salah", K: "– kosong" }[q.status]}{q.topic && ` · ${cleanTopic(q.topic)}`}</summary>
-          <p className="mt-2 whitespace-pre-wrap">{q.question}</p>
+          <p className="mt-2 whitespace-pre-wrap"><MathText text={q.question} /></p>
           {q.options.map((o, i) => (
             <p key={i} className={`mt-1 px-2 py-1 ${"ABCDE"[i] === q.key ? look.B : "ABCDE"[i] === q.mine ? look.S : ""}`}>
-              {"ABCDE"[i]}. {o}{"ABCDE"[i] === q.key && " (kunci)"}{"ABCDE"[i] === q.mine && " (jawabanmu)"}
+              {"ABCDE"[i]}. <MathText text={o} />{"ABCDE"[i] === q.key && " (kunci)"}{"ABCDE"[i] === q.mine && " (jawabanmu)"}
             </p>
           ))}
           {!q.key && <p className="mt-1 text-muted">Kunci tidak terambil (bukan pilihan ganda biasa). Cek di Pahamify.</p>}

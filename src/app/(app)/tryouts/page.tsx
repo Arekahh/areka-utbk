@@ -37,6 +37,7 @@ export default async function TryoutsPage({ searchParams }: { searchParams: Prom
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="m-0 font-display text-3xl font-bold text-ink">Tryout</h1>
+        <Link href="/tryouts/banding" className="underline">Bandingkan tryout</Link>
         <Link href="/tryouts/new" className={buttonVariants()}>
           Tambah tryout
         </Link>

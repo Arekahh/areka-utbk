@@ -2,6 +2,7 @@
 import { use, useEffect, useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { Grid } from "./grid";
+import { NotionButton } from "./notion-button";
 import { Viewer } from "../../latihan/viewer";
 import { Answers } from "../../latihan/answers";
 
@@ -105,6 +106,7 @@ export default function TryoutDetail({ params }: { params: Promise<{ id: string 
         </div>
       )}
       {db && dir && <Grid db={db} tryoutId={id} refresh={saves} />}
+      {dir && <NotionButton tryoutId={id} />}
       {dir && <h2 className="font-display text-xl text-ink">PDF soal: pilih subtes dulu</h2>}
       {dir && (
         <label className="block text-sm">Unggah banyak sekaligus (nama file memuat nama atau singkatan subtes){" "}

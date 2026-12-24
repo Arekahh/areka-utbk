@@ -6,7 +6,7 @@ import { parseKey, sameAnswer } from "@/lib/answer-key";
 import { fadeOutTamatSong, playTamatSong } from "@/lib/tamat-song";
 
 type To = { tryoutId: string; subject: string; items: [string, boolean][] };
-type Data = { answers: string; key: string; done: boolean; tamat?: boolean; to?: To };
+type Data = { answers: string; key: string; done: boolean; tamat?: boolean; status?: "tamat" | "proses" | "belum"; to?: To };
 const area = "h-48 w-full rounded-btn border border-line bg-card p-3";
 const btn = "rounded-btn border border-line bg-card px-4 py-2 disabled:opacity-50";
 
@@ -103,12 +103,12 @@ export function Answers({ db, path, tryoutId, defaultSubject = "", onSaved }: { 
       <label className="block text-sm">Atau ambil kunci dari PDF (file berisi kunci saja){" "}
         <input type="file" accept="application/pdf" onChange={(e) => { fromPdf(e.target.files?.[0]); e.target.value = ""; }} />
       </label>
-      <button className={btn} disabled={!graded.length} onClick={() => save({ ...d, done: true })}>Nilai</button>
+      <button className={btn} disabled={!graded.length} onClick={() => save({ ...d, done: true, status: undefined })}>Nilai</button>
       {!tryoutId && (d.tamat || !d.done) && (
         <button className={`${btn} ml-2`} aria-pressed={!!d.tamat} onClick={() => {
           if (d.tamat) fadeOutTamatSong();
           else playTamatSong();
-          save({ ...d, tamat: !d.tamat });
+          save({ ...d, tamat: !d.tamat, status: undefined });
         }}>
           {d.tamat ? "Batalkan tanda tamat" : "Tandai tamat"}
         </button>

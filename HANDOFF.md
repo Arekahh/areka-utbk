@@ -4,6 +4,21 @@ Dokumen ini merangkum semua yang sudah diputuskan dan dikerjakan, supaya AI atau
 
 ## 0. Terbaru (24 Des 2026)
 
+- Ekspor Notion mengisi kolom tabel "Skor TO" (TO nomor urut, Tanggal, Platform, PU..LitBE/PM), mengenali baris manual yang tanggal, platform, dan skornya sama.
+
+- Ekspor satu tryout ke Notion (`lib/notion.ts`, `/api/notion/export`, tombol di `/tryouts/[id]`). Diuji dengan fetch tiruan, BELUM dengan Notion asli. Hanya ekspor.
+
+- `/cari` (tryout, nama PDF, soal impor, catatan; isi PDF belum) dan pemulihan cadangan di Pengaturan (hanya menambah yang hilang, akun sama). Ini menyelesaikan dua butir "BELUM" di bawah. Belum diuji dengan Supabase asli.
+
+- Stella mengambang (`components/stella-buddy.tsx`) dengan chat, celetukan acak, ekspresi, dan konteks halaman (`lib/focus.ts`). `/belajar`: timer, streak, pencapaian, buku rumus (`module_answers` path `{uid}/belajar`). Tombol Fokus. Belum diuji di browser. BELUM: cari semua (PDF/catatan), pulihkan cadangan.
+
+- Soal impor: rumus dirender KaTeX dan gambar tampil (`components/math-text.tsx`); ada pencarian di `/ulang` (hanya soal salah, belum PDF/catatan). Gambar masih dimuat dari server Pahamify.
+
+- Ada `/tryouts/banding` (perbandingan dua tryout) dan cadangan JSON di Pengaturan (ekspor saja, belum ada pemulihan; PDF tidak ikut). Dua ini sudah selesai dari daftar di bawah. Belum diuji di browser.
+
+- `/ulang`: Error Journal + pengulangan 1/3/7 hari dari soal salah/kosong hasil impor (state di `module_answers` path `{uid}/ulang`). Latihan: kartu bisa diseret antar kolom (`data.status`), tombol unggah diperbesar. Belum diuji di browser.
+- Belum dari daftar fitur pengguna: study planner, prediksi/tren skor, daily briefing & memori Stella, pencarian, timer belajar, streak, achievement, perbandingan TO, buku rumus, backup JSON, catatan/penanda di PDF. Cek dulu mana yang sudah ada.
+
 - Chat Stella di `/chat` (`lib/ai/chat.ts`, `lib/stella-context.ts`, `/api/chat`), lewat Cloudflare Workers AI atau Gemini. Riwayat disimpan di localStorage. Belum dicoba dengan API asli.
 - Kartu "Lanjutin latihan" tidak lagi pecah per huruf di HP.
 

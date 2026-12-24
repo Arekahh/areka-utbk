@@ -1,4 +1,5 @@
 "use client";
+import { useFocus } from "@/lib/focus";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
@@ -124,6 +125,22 @@ function Page({ doc, n, ratio, db, path, draw, report, queueRef, onInk, touch, s
 
 export function Viewer({ db, path, onInk, onMark }: { db: SupabaseClient; path: string; onInk?: (has: boolean) => void; onMark?: (on: boolean) => void }) {
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
+  const [pdfText, setPdfText] = useState("");
+  useFocus(pdfText);
+  useEffect(() => {
+    if (!doc) return;
+    let dead = false;
+    (async () => {
+      let text = "";
+      for (let n = 1; n <= doc.numPages && text.length < 7500; n++) {
+        const content = await (await doc.getPage(n)).getTextContent();
+        text += `\n[hal ${n}] ${content.items.map((i) => ("str" in i ? i.str : "")).join(" ")}`;
+      }
+      const empty = !text.replace(/\[hal \d+\]|\s/g, "");
+      if (!dead) setPdfText(`PDF latihan "${path.split("/").pop()}": ${empty ? "hasil scan, teksnya tidak terbaca; minta user mengetik soalnya" : text}`);
+    })().catch(() => {});
+    return () => { dead = true; };
+  }, [doc, path]);
   const [ratio, setRatio] = useState(0.707);
   const [book, setBook] = useState(false);
   const [wide, setWide] = useState(true);

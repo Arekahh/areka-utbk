@@ -1,3 +1,4 @@
+import { Backup } from "./backup";
 import { AiSettingsForm } from "./ai-settings-form";
 import { keyStatus, isProviderId } from "@/lib/ai/provider";
 import { parsePricing } from "@/lib/ai/cost";
@@ -66,6 +67,7 @@ export default async function SettingsPage() {
           Hasil untuk file yang sama dan model yang sama diambil dari cache dan tidak dihitung ulang.
         </p>
       </section>
+      <Backup />
     </div>
   );
 }

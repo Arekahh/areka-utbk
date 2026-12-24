@@ -1,4 +1,5 @@
 "use client";
+import { getFocus, moodOf, type Mood } from "@/lib/focus";
 import { useEffect, useRef, useState } from "react";
 import { StellaHead } from "@/components/mascot/stella";
 import type { ChatProvider, Turn } from "@/lib/ai/chat";
@@ -6,7 +7,7 @@ import type { ChatProvider, Turn } from "@/lib/ai/chat";
 const LABEL: Record<ChatProvider, string> = { cloudflare: "Cloudflare", gemini: "Gemini" };
 const STARTERS = ["progres aku gimana?", "hari ini belajar apa?", "modul mana yg belum tamat?"];
 
-export function Chat({ userId, providers }: { userId: string; providers: ChatProvider[] }) {
+export function Chat({ userId, providers, compact, onMood }: { userId: string; providers: ChatProvider[]; compact?: boolean; onMood?: (m: Mood) => void }) {
   const store = `stella-chat-${userId}`;
   const [turns, setTurns] = useState<Turn[] | null>(null);
   const [hidden, setHidden] = useState(0); // bubble balasan yang belum dimunculkan
@@ -63,7 +64,7 @@ export function Chat({ userId, providers }: { userId: string; providers: ChatPro
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ provider, turns: merged.slice(-12) }),
+        body: JSON.stringify({ provider, turns: merged.slice(-12), focus: getFocus() || undefined }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
@@ -79,10 +80,14 @@ export function Chat({ userId, providers }: { userId: string; providers: ChatPro
 
   const shown = turns?.slice(0, turns.length - hidden) ?? [];
 
+  const last = shown.findLast((t) => t.role === "stella")?.text;
+  const mood: Mood = busy ? "calm" : error ? "sad" : last ? moodOf(last) : "happy";
+  useEffect(() => { onMood?.(mood); }, [mood, onMood]);
+
   return (
     <section className="mx-auto flex w-full max-w-2xl flex-col gap-3">
       <div className="flex items-center gap-3">
-        <StellaHead mood="happy" className="w-14" />
+        <StellaHead mood={mood} className="w-14" />
         <div className="min-w-0 flex-1">
           <h1 className="m-0 font-display text-2xl text-ink">Chat Stella</h1>
           <p className="m-0 text-sm text-muted">{busy || hidden ? "lagi ngetik..." : "online"}</p>
@@ -103,7 +108,7 @@ export function Chat({ userId, providers }: { userId: string; providers: ChatPro
         </p>
       )}
 
-      <div ref={list} role="log" aria-live="polite" className="flex h-[calc(100dvh-25rem)] min-h-64 flex-col sm:h-[60dvh] gap-1.5 overflow-y-auto border-2 border-ink bg-card p-3 shadow-card">
+      <div ref={list} role="log" aria-live="polite" className={`flex ${compact ? "h-[38dvh]" : "h-[calc(100dvh-25rem)] sm:h-[60dvh]"} min-h-48 flex-col gap-1.5 overflow-y-auto border-2 border-ink bg-card p-3 shadow-card`}>
         {turns && !turns.length && (
           <div className="m-auto flex flex-col items-center gap-2">
             {STARTERS.map((s) => (

@@ -6,10 +6,11 @@ export const MODULE_STATUS: Record<ModuleStatus, { label: string; look: string }
   belum: { label: "KERJAIN WOI", look: "bg-[#F4A9BE]" },
 };
 
-type Saved = { answers?: string; done?: boolean; tamat?: boolean };
+type Saved = { answers?: string; done?: boolean; tamat?: boolean; status?: ModuleStatus };
 
 /** Tamat = sudah dinilai atau ditandai sendiri. Proses = ada jawaban, coretan, atau pembatas. */
 export function moduleStatus(saved: Saved | undefined, touched: boolean): ModuleStatus {
+  if (saved?.status) return saved.status; // dipindah manual
   if (saved?.done || saved?.tamat) return "tamat";
   return touched || saved?.answers?.trim() ? "proses" : "belum";
 }
