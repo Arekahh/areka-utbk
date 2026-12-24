@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Chat } from "@/app/(app)/chat/chat";
 import { StellaHead } from "@/components/mascot/stella";
@@ -20,6 +20,54 @@ export function StellaBuddy({ userId, providers }: { userId: string; providers: 
   const [say, setSay] = useState("");
   const [mood, setMood] = useState<Mood>("calm");
   const [hop, setHop] = useState(0);
+
+  // Posisi dari kanan-bawah; hidden = disimpan di tepi layar.
+  const [spot, setSpot] = useState({ x: 12, y: 12, hidden: false });
+  const box = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ px: number; py: number; x: number; y: number; t: number; speed: number; moved: boolean } | null>(null);
+  const dragged = useRef(false);
+
+  useEffect(() => {
+    Promise.resolve().then(() => {
+      try {
+        const s = JSON.parse(localStorage.getItem("stella-spot") ?? "null");
+        // Layar bisa lebih kecil dari saat posisi disimpan.
+        if (s) setSpot({ x: Math.min(s.x, innerWidth - 120), y: Math.min(s.y, innerHeight - 120), hidden: !!s.hidden });
+      } catch {}
+    });
+  }, []);
+
+  function place(next: typeof spot) {
+    setSpot(next);
+    try { localStorage.setItem("stella-spot", JSON.stringify(next)); } catch {}
+  }
+
+  function move(e: React.PointerEvent) {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.px;
+    const dy = e.clientY - d.py;
+    if (!d.moved && Math.hypot(dx, dy) < 8) return;
+    const limit = (v: number, max: number) => Math.max(0, Math.min(v, max));
+    const x = limit(d.x - dx, innerWidth - (box.current?.offsetWidth ?? 100));
+    const y = limit(d.y - dy, innerHeight - 100);
+    const time = e.timeStamp;
+    d.speed = Math.hypot(e.movementX, e.movementY) / Math.max(1, time - d.t);
+    d.t = time;
+    d.moved = true;
+    setSpot({ x, y, hidden: false });
+  }
+
+  function drop(e: React.PointerEvent) {
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.moved) return;
+    dragged.current = true;
+    // Dilempar (gerakan cepat tepat sebelum dilepas) = sembunyikan.
+    const flung = d.speed > 1 && e.timeStamp - d.t < 80;
+    setSay("");
+    place({ ...spot, hidden: flung });
+  }
 
   function talk() {
     const pool = [...(LINES[page] ?? []), ...LINES.other];
@@ -48,8 +96,12 @@ export function StellaBuddy({ userId, providers }: { userId: string; providers: 
   }, [page, open]);
 
   if (page === "chat") return null;
+  if (spot.hidden)
+    return <button className="fixed right-0 bottom-24 z-50 bg-soft px-2 py-3 text-xs font-bold [writing-mode:vertical-rl]" onClick={() => place({ x: 12, y: 12, hidden: false })}>Panggil Stella</button>;
+  const onLeft = !open && typeof window !== "undefined" && spot.x > window.innerWidth / 2;
   return (
-    <div className="buddy fixed right-3 bottom-3 z-50 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2">
+    <div ref={box} style={open ? { right: 12, bottom: 12 } : { right: spot.x, bottom: spot.y }}
+      className={`buddy fixed z-50 flex max-w-[calc(100vw-1.5rem)] flex-col gap-2 ${onLeft ? "items-start" : "items-end"}`}>
       {open && (
         <div className="max-h-[75dvh] w-96 max-w-full overflow-y-auto border-2 border-ink bg-bg p-2 shadow-card">
           <Chat userId={userId} providers={providers} compact onMood={setMood} />
@@ -59,8 +111,12 @@ export function StellaBuddy({ userId, providers }: { userId: string; providers: 
       <div className="flex items-end gap-2">
         <button className="bg-card px-2 py-1 text-xs" onClick={() => document.documentElement.classList.toggle("focus-mode")}>Fokus</button>
         {!open && <button className="bg-card px-2 py-1 text-xs" onClick={talk}>Colek</button>}
+        {!open && <button className="bg-card px-2 py-1 text-xs" onClick={() => { setSay(""); place({ ...spot, hidden: true }); }}>Umpetin</button>}
         <button key={hop} aria-expanded={open} aria-label={open ? "Tutup chat Stella" : "Buka chat Stella"}
-          className="buddy-head w-20 border-0! bg-transparent p-0 shadow-none!" onClick={() => { setOpen(!open); setSay(""); }}>
+          className="buddy-head w-20 touch-none border-0! bg-transparent p-0 shadow-none! select-none"
+          onPointerDown={(e) => { dragged.current = false; if (open) return; e.currentTarget.setPointerCapture(e.pointerId); drag.current = { px: e.clientX, py: e.clientY, x: spot.x, y: spot.y, t: e.timeStamp, speed: 0, moved: false }; }}
+          onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onDragStart={(e) => e.preventDefault()}
+          onClick={() => { if (dragged.current) { dragged.current = false; return; } setOpen(!open); setSay(""); }}>
           <StellaHead mood={mood} className="w-full" />
         </button>
       </div>

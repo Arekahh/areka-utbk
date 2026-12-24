@@ -4,6 +4,8 @@ Dokumen ini merangkum semua yang sudah diputuskan dan dikerjakan, supaya AI atau
 
 ## 0. Terbaru (24 Des 2026)
 
+- Latihan punya mode layar penuh (CSS, Esc keluar). Stella bisa digeser, dilempar, atau diumpetin; posisi di localStorage. Belum diuji di browser/HP.
+
 - Ekspor Notion mengisi kolom tabel "Skor TO" (TO nomor urut, Tanggal, Platform, PU..LitBE/PM), mengenali baris manual yang tanggal, platform, dan skornya sama.
 
 - Ekspor satu tryout ke Notion (`lib/notion.ts`, `/api/notion/export`, tombol di `/tryouts/[id]`). Diuji dengan fetch tiruan, BELUM dengan Notion asli. Hanya ekspor.

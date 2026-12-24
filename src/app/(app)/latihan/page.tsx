@@ -14,6 +14,14 @@ export default function LatihanPage() {
   const [db] = useState(() => (url && anon ? createBrowserSupabase(url, anon) : null));
   const [files, setFiles] = useState<string[]>([]);
   const [open, setOpen] = useState("");
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!full) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
+    addEventListener("keydown", esc);
+    document.body.style.overflow = "hidden";
+    return () => { removeEventListener("keydown", esc); document.body.style.overflow = ""; };
+  }, [full]);
   const [msg, setMsg] = useState("Memuat daftar modul...");
   const [version, setVersion] = useState(0);
 
@@ -120,6 +128,7 @@ export default function LatihanPage() {
     const failed = rows.find((r) => r.error)?.error;
     await db.auth.getUser().then(({ data }) => (data.user?.user_metadata.bookmark?.path === open ? db.auth.updateUser({ data: { bookmark: null } }) : null));
     setOpen("");
+    setFull(false);
     setVersion((v) => v + 1);
     if (failed) alert(`Modul terhapus, tapi datanya belum: ${failed.message}`);
   }
@@ -191,9 +200,10 @@ export default function LatihanPage() {
       )}
       {!open && <StellaHead mood="calm" className="w-28" />}
       {db && open && (
-        <div key={open} className="space-y-4">
+        <div key={open} className={full && open ? "fixed inset-0 z-40 space-y-4 overflow-auto bg-bg p-3" : "space-y-4"}>
           <div className="flex flex-wrap items-center gap-4">
-            <button className="bg-card px-4 py-2 font-bold" onClick={() => setOpen("")}>✕ Tutup PDF</button>
+            <button className="bg-card px-4 py-2 font-bold" onClick={() => { setOpen(""); setFull(false); }}>✕ Tutup PDF</button>
+            <button className="bg-soft px-4 py-2 font-bold" aria-pressed={full} onClick={() => setFull(!full)}>{full ? "Keluar layar penuh" : "⛶ Layar penuh"}</button>
             <button className="underline" onClick={remove}>Hapus modul ini</button>
           </div>
           <Viewer db={db} path={open}
