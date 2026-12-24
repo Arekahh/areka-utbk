@@ -41,7 +41,7 @@ export const sampleDashboard: DashboardData = {
     { topic: "Inferensi bacaan", subject: "Literasi Bahasa Inggris", accuracy: 0.54, questions: 52, trend: "stabil" },
     { topic: "Silogisme", subject: "Penalaran Umum", accuracy: 0.6, questions: 44, trend: "naik" },
   ],
-  insufficient: { topic: "Kata baku", accuracy: 0.33, questions: 6 },
+  insufficient: [{ topic: "Kata baku", subject: "Pemahaman Bacaan dan Menulis", accuracy: 0.33, questions: 3 }],
   notes: [
     "Salah hitung muncul di 11 dari 38 soal yang kamu jawab keliru.",
     "Waktu malam ini terbatas? Satu set 15 soal Peluang sudah cukup.",

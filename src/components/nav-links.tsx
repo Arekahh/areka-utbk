@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/dashboard", label: "Dasbor" },
   { href: "/tryouts", label: "Tryout" },
   { href: "/latihan", label: "Latihan" },
+  { href: "/chat", label: "Stella" },
 ];
 
 export function NavLinks() {

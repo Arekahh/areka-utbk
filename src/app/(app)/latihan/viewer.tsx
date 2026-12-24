@@ -8,11 +8,11 @@ type Stroke = [number, number][]; // koordinat 0..1 terhadap halaman
 type Tool = { undo: () => void; clear: () => void };
 type Shared = {
   db: SupabaseClient; path: string; draw: boolean; report: (s: string) => void;
-  queueRef: { current: Promise<unknown> }; touch: (t: Tool) => void; seen: (n: number) => void; marked: number | null;
+  queueRef: { current: Promise<unknown> }; onInk?: (has: boolean) => void; touch: (t: Tool) => void; seen: (n: number) => void; marked: number | null;
 };
 const btn = "rounded-btn border border-line bg-card px-3 py-2 disabled:opacity-50";
 
-function Page({ doc, n, ratio, db, path, draw, report, queueRef, touch, seen, marked }: Shared & { doc: PDFDocumentProxy; n: number; ratio: number }) {
+function Page({ doc, n, ratio, db, path, draw, report, queueRef, onInk, touch, seen, marked }: Shared & { doc: PDFDocumentProxy; n: number; ratio: number }) {
   const box = useRef<HTMLDivElement>(null);
   const pdf = useRef<HTMLCanvasElement>(null);
   const ink = useRef<HTMLCanvasElement>(null);
@@ -85,6 +85,7 @@ function Page({ doc, n, ratio, db, path, draw, report, queueRef, touch, seen, ma
     queueRef.current = queueRef.current.then(async () => {
       const { error } = await db.from("module_strokes").upsert(row, { onConflict: "user_id,path,page" });
       report(error ? `Belum tersimpan: ${error.message}` : "Tersimpan");
+      if (!error) onInk?.(row.strokes.length > 0);
     });
   }
   const tool: Tool = {
@@ -121,7 +122,7 @@ function Page({ doc, n, ratio, db, path, draw, report, queueRef, touch, seen, ma
   );
 }
 
-export function Viewer({ db, path }: { db: SupabaseClient; path: string }) {
+export function Viewer({ db, path, onInk, onMark }: { db: SupabaseClient; path: string; onInk?: (has: boolean) => void; onMark?: (on: boolean) => void }) {
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [ratio, setRatio] = useState(0.707);
   const [book, setBook] = useState(false);
@@ -192,6 +193,7 @@ export function Viewer({ db, path }: { db: SupabaseClient; path: string }) {
     const { error } = await db.auth.updateUser({ data: { bookmark } });
     if (error) return setStatus(`Pembatas belum tersimpan: ${error.message}`);
     setMarked(bookmark?.page ?? null);
+    onMark?.(!!bookmark);
     setStatus(bookmark ? `Pembatas ditaruh di halaman ${page}.` : "Pembatas dicabut.");
   }
 
@@ -258,7 +260,7 @@ export function Viewer({ db, path }: { db: SupabaseClient; path: string }) {
     setTouched(false);
     mark(to);
   };
-  const shared: Shared = { db, path, draw, report: setStatus, queueRef, touch: (t) => { last.current = t; setTouched(true); }, seen: mark, marked };
+  const shared: Shared = { db, path, draw, report: setStatus, queueRef, onInk, touch: (t) => { last.current = t; setTouched(true); }, seen: mark, marked };
   const pages = Array.from({ length: total }, (_, i) => i + 1);
   const spread = pages.slice(left - 1, left - 1 + step);
 

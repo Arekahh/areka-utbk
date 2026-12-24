@@ -19,6 +19,7 @@ export default function TryoutDetail({ params }: { params: Promise<{ id: string 
   const [date, setDate] = useState("");
   const [score, setScore] = useState("");
   const [seconds, setSeconds] = useState(0);
+  const [saves, setSaves] = useState(0);
   const [running, setRunning] = useState(false);
   useEffect(() => {
     if (!running) return;
@@ -103,7 +104,7 @@ export default function TryoutDetail({ params }: { params: Promise<{ id: string 
           </button>
         </div>
       )}
-      {db && dir && <Grid db={db} tryoutId={id} />}
+      {db && dir && <Grid db={db} tryoutId={id} refresh={saves} />}
       {dir && <h2 className="font-display text-xl text-ink">PDF soal: pilih subtes dulu</h2>}
       {dir && (
         <label className="block text-sm">Unggah banyak sekaligus (nama file memuat nama atau singkatan subtes){" "}
@@ -124,7 +125,7 @@ export default function TryoutDetail({ params }: { params: Promise<{ id: string 
       {db && path && (
         <div key={path} className="space-y-4">
           <Viewer db={db} path={path} />
-          <Answers db={db} path={path} tryoutId={id} defaultSubject={part === "soal" ? "" : part} />
+          <Answers db={db} path={path} tryoutId={id} defaultSubject={part === "soal" ? "" : part} onSaved={() => setSaves((n) => n + 1)} />
         </div>
       )}
     </div>

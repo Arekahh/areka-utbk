@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { Thumb } from "./thumb";
 import { Viewer } from "./viewer";
 import { Answers } from "./answers";
 import { StellaHead } from "@/components/mascot/stella";
+import { MODULE_STATUS, moduleStatus, type ModuleStatus } from "@/lib/progress";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
@@ -21,6 +22,28 @@ export default function LatihanPage() {
   const [placed, setPlaced] = useState<Record<string, string>>({});
   const [folder, setFolder] = useState("");
 
+  // null = belum termuat, supaya label tidak sempat salah.
+  const [saved, setSaved] = useState<Record<string, { answers?: string; done?: boolean; tamat?: boolean }> | null>(null);
+  const [inked, setInked] = useState<Set<string>>(new Set());
+  const [marked, setMarked] = useState("");
+
+  const loadProgress = useCallback(async () => {
+    if (!db) return;
+    const answers = await db.from("module_answers").select("path, data").like("path", "%/modules/%");
+    if (answers.error) return setMsg(`Gagal memuat status: ${answers.error.message}`);
+    const paths = new Set<string>();
+    // Satu baris per halaman yang dicoret, jadi bisa melewati batas 1000 baris per permintaan.
+    for (let from = 0; ; from += 1000) {
+      const page = await db.from("module_strokes").select("path").like("path", "%/modules/%").neq("strokes", "[]")
+        .order("path").order("page").range(from, from + 999);
+      if (page.error) return setMsg(`Gagal memuat status: ${page.error.message}`);
+      page.data.forEach((r) => paths.add(r.path));
+      if (page.data.length < 1000) break;
+    }
+    setSaved(Object.fromEntries(answers.data.map((r) => [r.path, r.data])));
+    setInked(paths);
+  }, [db]);
+
   useEffect(() => {
     if (!db) return;
     (async () => {
@@ -29,6 +52,7 @@ export default function LatihanPage() {
       setFolders(auth.user.user_metadata.folders ?? []);
       setPlaced(auth.user.user_metadata.placed ?? {});
       const mark = auth.user.user_metadata.bookmark;
+      setMarked(mark?.path ?? "");
       if (mark && new URLSearchParams(location.search).has("lanjut")) {
         history.replaceState(null, "", "/latihan");
         setOpen(mark.path);
@@ -38,8 +62,9 @@ export default function LatihanPage() {
       if (error) return setMsg(`Gagal memuat: ${error.message}`);
       setFiles(data.map((f) => `${dir}/${f.name}`));
       setMsg(data.length ? "" : "Belum ada modul. Unggah PDF pertamamu.");
+      await loadProgress();
     })();
-  }, [db, version]);
+  }, [db, version, loadProgress]);
 
   async function upload(list: File[]) {
     if (!db || !list.length) return;
@@ -84,7 +109,7 @@ export default function LatihanPage() {
     if (failed) alert(`Modul terhapus, tapi datanya belum: ${failed.message}`);
   }
 
-  const title = (p: string) => p.split("/").pop()!.replace(/^\d+-/, "").replace(/_/g, " ");
+  const title = (p: string) => p.split("/").pop()!.replace(/^\d+-/, "").replace(/\.pdf$/i, "").replace(/_/g, " ");
 
   return (
     <div className="space-y-4">
@@ -100,27 +125,55 @@ export default function LatihanPage() {
         ))}
         <button className="rounded-btn border border-dashed border-line px-4 py-3" onClick={newFolder}>+ Folder</button>
       </div>
-      <ul className="flex flex-wrap gap-4">
-        {db && files.filter((p) => !folder || placed[p] === folder).map((p) => (
-          <li key={p} className="w-36 space-y-1">
-            <button className="block w-full text-center" aria-pressed={open === p} onClick={() => setOpen(p)}>
-              <Thumb db={db} path={p} />
-              <span className="block break-words text-sm font-bold">{title(p)}</span>
-            </button>
-            <select aria-label={`Folder ${title(p)}`} className="w-full rounded-btn border border-line bg-card text-sm"
-              value={placed[p] ?? ""} onChange={(e) => organize(folders, { ...placed, [p]: e.target.value })}>
-              <option value="">Tanpa folder</option>
-              {folders.map((f) => <option key={f}>{f}</option>)}
-            </select>
-          </li>
-        ))}
-      </ul>
+      {!saved && files.length > 0 && <p className="text-muted">Memuat status...</p>}
+      {db && saved && files.length > 0 && (
+        <div className="grid divide-y-2 divide-ink/25 md:grid-cols-3 md:divide-x-2 md:divide-y-0">
+          {(["belum", "proses", "tamat"] as ModuleStatus[]).map((status) => {
+            const list = files
+              .filter((p) => (!folder || placed[p] === folder) && moduleStatus(saved[p], inked.has(p) || marked === p) === status)
+              .sort((a, b) => title(a).localeCompare(title(b), "id", { numeric: true }));
+            return (
+              <section key={status} aria-label={MODULE_STATUS[status].label} className="min-w-0 py-4 md:px-4 md:py-0 md:first:pl-0 md:last:pr-0">
+                <h2 className={`mb-4 flex items-center justify-between gap-2 border-2 border-ink px-3 py-2 text-sm font-bold text-ink shadow-card ${MODULE_STATUS[status].look}`}>
+                  {MODULE_STATUS[status].label}
+                  <span className="border-2 border-ink bg-card px-2">{list.length}</span>
+                </h2>
+                {!list.length && <p className="border-2 border-dashed border-ink/30 px-3 py-6 text-center text-sm text-muted">Kosong</p>}
+                <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                  {list.map((p) => (
+                    <li key={p} className={`flex gap-3 border-2 border-ink p-2 shadow-card ${open === p ? "bg-soft" : "bg-card"}`}>
+                      <button className="w-16 flex-none self-start border-0! shadow-none!" aria-label={`Buka ${title(p)}`} onClick={() => setOpen(p)}>
+                        <Thumb db={db} path={p} />
+                      </button>
+                      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+                        <button className="line-clamp-2 break-words border-0! text-left text-sm font-bold text-ink shadow-none!" aria-pressed={open === p} title={title(p)} onClick={() => setOpen(p)}>
+                          {title(p)}
+                        </button>
+                        <select aria-label={`Folder ${title(p)}`} className="w-full bg-card px-1 py-1 text-xs"
+                          value={placed[p] ?? ""} onChange={(e) => organize(folders, { ...placed, [p]: e.target.value })}>
+                          <option value="">Tanpa folder</option>
+                          {folders.map((f) => <option key={f}>{f}</option>)}
+                        </select>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+      )}
       {!open && <StellaHead mood="calm" className="w-28" />}
       {db && open && (
         <div key={open} className="space-y-4">
-          <button className="underline" onClick={remove}>Hapus modul ini</button>
-          <Viewer db={db} path={open} />
-          <Answers db={db} path={open} />
+          <div className="flex flex-wrap items-center gap-4">
+            <button className="bg-card px-4 py-2 font-bold" onClick={() => setOpen("")}>✕ Tutup PDF</button>
+            <button className="underline" onClick={remove}>Hapus modul ini</button>
+          </div>
+          <Viewer db={db} path={open}
+            onInk={(has) => (has ? setInked((s) => new Set(s).add(open)) : loadProgress())}
+            onMark={(on) => setMarked(on ? open : "")} />
+          <Answers db={db} path={open} onSaved={(data) => setSaved((s) => ({ ...s, [open]: data }))} />
         </div>
       )}
     </div>

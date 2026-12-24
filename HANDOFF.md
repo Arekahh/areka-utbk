@@ -2,7 +2,18 @@
 
 Dokumen ini merangkum semua yang sudah diputuskan dan dikerjakan, supaya AI atau developer berikutnya bisa melanjutkan tanpa bertanya ulang. Baca bagian 1 sampai 3 dulu, lalu pakai prompt di bagian 9.
 
-## 0. Terbaru (23 Des 2026)
+## 0. Terbaru (24 Des 2026)
+
+- Chat Stella di `/chat` (`lib/ai/chat.ts`, `lib/stella-context.ts`, `/api/chat`), lewat Cloudflare Workers AI atau Gemini. Riwayat disimpan di localStorage. Belum dicoba dengan API asli.
+- Kartu "Lanjutin latihan" tidak lagi pecah per huruf di HP.
+
+- "Tandai tamat" memutar `public/audio/tamat.mp3` (`lib/tamat-song.ts`), fade out 2,5 detik saat keluar dari PDF. Ada tombol "Tutup PDF".
+
+- Rekomendasi per materi (bukan per subtes); materi dengan < 5 soal ditampilkan terpisah. Tombol rapikan nama materi: `/api/ai/topic-names`, hasil di `ai_analysis_records` kind `topic_names`. Belum dicoba dengan Gemini/OpenAI asli.
+
+- Latihan jadi 3 kolom per status. Daftar tryout menampilkan kelengkapan skor, PDF, jawaban terpisah. Rekomendasi juga memakai skor per subtes (`lib/analytics/recommend.ts`, min 5 soal, akurasi < 80%).
+
+- Label status modul latihan (RESMI MENAMATKAN / OWTEIWEI / KERJAIN WOI, `lib/progress.ts`, tombol "Tandai tamat") dan penanda sudah/belum diinput di `/tryouts` serta per subtes di `grid.tsx`. Dicek dengan backend tiruan, belum dengan Supabase asli.
 
 - Mode buku memakai `page-flip` (`latihan/flipbook.tsx`); mode coret di buku memakai 2 halaman datar. Bookmark di `user_metadata.bookmark`, kartu di dasbor (`continue-card.tsx`). Belum diuji di browser.
 

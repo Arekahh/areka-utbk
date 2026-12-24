@@ -3,13 +3,14 @@ import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { StellaHead } from "@/components/mascot/stella";
 import { parseKey, sameAnswer } from "@/lib/answer-key";
+import { fadeOutTamatSong, playTamatSong } from "@/lib/tamat-song";
 
 type To = { tryoutId: string; subject: string; items: [string, boolean][] };
-type Data = { answers: string; key: string; done: boolean; to?: To };
+type Data = { answers: string; key: string; done: boolean; tamat?: boolean; to?: To };
 const area = "h-48 w-full rounded-btn border border-line bg-card p-3";
 const btn = "rounded-btn border border-line bg-card px-4 py-2 disabled:opacity-50";
 
-export function Answers({ db, path, tryoutId, defaultSubject = "" }: { db: SupabaseClient; path: string; tryoutId?: string; defaultSubject?: string }) {
+export function Answers({ db, path, tryoutId, defaultSubject = "", onSaved }: { db: SupabaseClient; path: string; tryoutId?: string; defaultSubject?: string; onSaved?: (data: Data) => void }) {
   const [d, setD] = useState<Data | null>(null);
   const [msg, setMsg] = useState("Memuat jawaban...");
 
@@ -30,6 +31,9 @@ export function Answers({ db, path, tryoutId, defaultSubject = "" }: { db: Supab
     })();
   }, [db, path]);
 
+  // Keluar dari PDF ini (tutup, ganti modul, pindah halaman): lagunya meredup.
+  useEffect(() => fadeOutTamatSong, [path]);
+
   if (!d) return <p role="status">{msg}</p>;
 
   async function save(next: Data) {
@@ -37,6 +41,7 @@ export function Answers({ db, path, tryoutId, defaultSubject = "" }: { db: Supab
     setMsg("Menyimpan...");
     const { error } = await db.from("module_answers").upsert({ path, data: next }, { onConflict: "user_id,path" });
     setMsg(error ? `Belum tersimpan: ${error.message}` : "Tersimpan");
+    if (!error) onSaved?.(next);
   }
   async function fromPdf(file?: File) {
     if (!file || !d) return;
@@ -99,6 +104,15 @@ export function Answers({ db, path, tryoutId, defaultSubject = "" }: { db: Supab
         <input type="file" accept="application/pdf" onChange={(e) => { fromPdf(e.target.files?.[0]); e.target.value = ""; }} />
       </label>
       <button className={btn} disabled={!graded.length} onClick={() => save({ ...d, done: true })}>Nilai</button>
+      {!tryoutId && (d.tamat || !d.done) && (
+        <button className={`${btn} ml-2`} aria-pressed={!!d.tamat} onClick={() => {
+          if (d.tamat) fadeOutTamatSong();
+          else playTamatSong();
+          save({ ...d, tamat: !d.tamat });
+        }}>
+          {d.tamat ? "Batalkan tanda tamat" : "Tandai tamat"}
+        </button>
+      )}
       <span role="status" className="ml-3 text-muted">{msg}</span>
       {d.done && graded.length > 0 && (
         <div className="flex gap-4">

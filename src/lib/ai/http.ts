@@ -1,6 +1,7 @@
 import { AiError, type AiProviderId } from "./types";
 
-const NAMES: Record<AiProviderId, string> = { gemini: "Gemini", openai: "OpenAI" };
+type HttpProvider = AiProviderId | "cloudflare";
+const NAMES: Record<HttpProvider, string> = { gemini: "Gemini", openai: "OpenAI", cloudflare: "Cloudflare" };
 export const REQUEST_TIMEOUT_MS = 60_000;
 
 /** Gabungkan sinyal pembatalan pemanggil dengan batas waktu permintaan. */
@@ -12,8 +13,8 @@ export function withTimeout(signal?: AbortSignal): AbortSignal {
 /** Ambil pesan error dari badan respons penyedia, dipangkas. Tidak pernah mengembalikan header atau kunci. */
 async function providerMessage(res: Response): Promise<string> {
   try {
-    const body = (await res.json()) as { error?: { message?: unknown } | string };
-    const m = typeof body.error === "string" ? body.error : body.error?.message;
+    const body = (await res.json()) as { error?: { message?: unknown } | string; errors?: { message?: unknown }[] };
+    const m = typeof body.error === "string" ? body.error : body.error?.message ?? body.errors?.[0]?.message;
     return typeof m === "string" ? m.slice(0, 300) : "";
   } catch {
     return "";
@@ -21,7 +22,7 @@ async function providerMessage(res: Response): Promise<string> {
 }
 
 export async function postJson(
-  provider: AiProviderId,
+  provider: HttpProvider,
   fetchImpl: typeof fetch,
   url: string,
   headers: Record<string, string>,

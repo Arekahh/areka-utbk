@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { cleanTopic } from "@/lib/analytics/topic-name";
 
 type Mark = "B" | "S" | "K"; // benar, salah, kosong
 type Question = { number: number; status: Mark; question: string; options: string[]; key: string; mine: string; topic: string };
@@ -8,11 +9,13 @@ type Saved = { questions?: Question[]; marks: Mark[]; to: { tryoutId: string; su
 const next: Record<Mark, Mark> = { B: "S", S: "K", K: "B" };
 const look: Record<Mark, string> = { B: "bg-[#BFEBC4]", S: "bg-[#F4A9BE]", K: "bg-card" };
 
-export function Grid({ db, tryoutId }: { db: SupabaseClient; tryoutId: string }) {
+export function Grid({ db, tryoutId, refresh = 0 }: { db: SupabaseClient; tryoutId: string; refresh?: number }) {
   const [subjects, setSubjects] = useState<{ id: string; name: string }[]>([]);
   const [subject, setSubject] = useState("");
   const [marks, setMarks] = useState<Mark[] | null>(null);
   const [msg, setMsg] = useState("");
+  const [filled, setFilled] = useState<Set<string> | null>(null); // subtes yang sudah punya hasil
+  const [writes, setWrites] = useState(0);
   const [questions, setQuestions] = useState<Question[]>([]);
   const latest = useRef(""); // abaikan balasan dari subtes yang sudah ditinggalkan
 
@@ -22,6 +25,13 @@ export function Grid({ db, tryoutId }: { db: SupabaseClient; tryoutId: string })
       setSubjects(data ?? []);
     });
   }, [db]);
+
+  useEffect(() => {
+    db.from("tryout_results").select("subject_id, score, correct, incorrect, unanswered").eq("tryout_id", tryoutId).then(({ data, error }) => {
+      if (error) return setMsg(`Gagal memuat status subtes: ${error.message}`);
+      setFilled(new Set(data.filter((r) => [r.score, r.correct, r.incorrect, r.unanswered].some((v) => v != null)).map((r) => r.subject_id)));
+    });
+  }, [db, tryoutId, refresh, writes]);
 
   const pathFor = async (id: string) => `${(await db.auth.getUser()).data.user?.id}/grid/${tryoutId}/${id}`;
 
@@ -60,6 +70,7 @@ export function Grid({ db, tryoutId }: { db: SupabaseClient; tryoutId: string })
       { onConflict: "tryout_id,subject_id" },
     );
     if (result.error) return setMsg(`Gagal menyimpan: ${result.error.message}`);
+    setWrites((w) => w + 1);
     const next = list.map((q) => q.status);
     const data: Saved = { marks: next, questions: list, to: { tryoutId, subject: match.name, items: list.map((q) => [q.topic, q.status === "B"]) } };
     const { error } = await db.from("module_answers").upsert({ path: await pathFor(match.id), data }, { onConflict: "user_id,path" });
@@ -84,6 +95,7 @@ export function Grid({ db, tryoutId }: { db: SupabaseClient; tryoutId: string })
       { onConflict: "tryout_id,subject_id" },
     );
     if (result.error) return setMsg(`Gagal menyimpan: ${result.error.message}`);
+    setWrites((w) => w + 1);
     const kept = questions.map((q, i) => ({ ...q, status: marks[i] ?? q.status }));
     const data: Saved = { marks, questions: kept, to: { tryoutId, subject: name, items: marks.map((m, i) => [kept[i]?.topic ?? "", m === "B"]) } };
     const { error } = await db.from("module_answers").upsert({ path: await pathFor(subject), data }, { onConflict: "user_id,path" });
@@ -98,10 +110,15 @@ export function Grid({ db, tryoutId }: { db: SupabaseClient; tryoutId: string })
         <label>Impor dari Pahamify (.json) <input type="file" accept=".json,application/json" onChange={(e) => { importFile(e.target.files?.[0]); e.target.value = ""; }} /></label>
         <a className="underline" href="/pahamify-export.js" download>Unduh skrip pengambil soal</a>
       </div>
+      {filled && subjects.length > 0 && (
+        <p className="text-sm font-bold text-ink">
+          Skor terisi {subjects.filter((s) => filled.has(s.id)).length} dari {subjects.length} subtes (yang bertanda ✓).
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         {subjects.map((s) => (
           <button key={s.id} aria-pressed={subject === s.id} onClick={() => choose(s.id)}
-            className={`border-2 border-ink px-3 py-1 ${subject === s.id ? "bg-primary text-white" : "bg-card"}`}>{s.name}</button>
+            className={`border-2 border-ink px-3 py-1 ${subject === s.id ? "bg-primary text-white" : "bg-card"}`}>{filled ? (filled.has(s.id) ? `✓ ${s.name}` : `${s.name} · belum`) : s.name}</button>
         ))}
       </div>
       {marks && (
@@ -128,7 +145,7 @@ export function Grid({ db, tryoutId }: { db: SupabaseClient; tryoutId: string })
       <p role="status">{msg}</p>
       {questions.map((q) => (
         <details key={q.number} className="border-2 border-ink p-2">
-          <summary>No. {q.number} {{ B: "✓ benar", S: "✕ salah", K: "– kosong" }[q.status]}{q.topic && ` · ${q.topic}`}</summary>
+          <summary>No. {q.number} {{ B: "✓ benar", S: "✕ salah", K: "– kosong" }[q.status]}{q.topic && ` · ${cleanTopic(q.topic)}`}</summary>
           <p className="mt-2 whitespace-pre-wrap">{q.question}</p>
           {q.options.map((o, i) => (
             <p key={i} className={`mt-1 px-2 py-1 ${"ABCDE"[i] === q.key ? look.B : "ABCDE"[i] === q.mine ? look.S : ""}`}>

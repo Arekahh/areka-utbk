@@ -6,6 +6,8 @@ import {
   type ScoreSummary,
   type SubjectStat,
 } from "@/lib/analytics/accuracy";
+import { recommend, type TopicStat } from "@/lib/analytics/recommend";
+import { cleanTopic, topicId } from "@/lib/analytics/topic-name";
 import { parseKey, sameAnswer } from "@/lib/answer-key";
 
 export type TryoutItem = {
@@ -24,7 +26,7 @@ export type Recommendation = {
   trend?: "naik" | "turun" | "stabil";
 };
 
-export type Insufficient = { topic: string; accuracy: number; questions: number };
+export type Insufficient = TopicStat;
 
 export type DashboardData = {
   tryouts: TryoutItem[]; // terbaru dulu
@@ -33,15 +35,15 @@ export type DashboardData = {
   overall: { accuracy: number; total: number } | null;
   /** null = fitur belum aktif / belum ada data topik. Rekomendasi tidak pernah dikarang. */
   recommendations: Recommendation[] | null;
-  insufficient: Insufficient | null;
+  insufficient: Insufficient[];
   notes: string[] | null;
 };
 
-// Topik dari TO PDF. Hanya topik dengan minimal 5 soal dan akurasi di bawah 80%.
+// Statistik per materi dari data per soal. Penyaringan dan urutan ada di recommend().
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function topicRecommendations(db: any): Promise<Recommendation[] | null> {
+export async function listTopics(db: any, names: Record<string, string> = {}): Promise<TopicStat[]> {
   const [saved, tryouts] = await Promise.all([db.from("module_answers").select("path, data"), db.from("tryouts").select("id")]);
-  if (saved.error || tryouts.error) return null;
+  if (saved.error || tryouts.error) return [];
   const alive = new Set(tryouts.data.map((t: { id: string }) => t.id));
   const stats = new Map<string, { topic: string; subject: string; right: number; total: number }>();
   for (const { path, data } of saved.data) {
@@ -58,19 +60,23 @@ async function topicRecommendations(db: any): Promise<Recommendation[] | null> {
     }
     if (!to) continue;
     for (const [topic, ok] of to.items) {
-      const name = topic || to.subject; // tanpa topik: dikelompokkan per subtes
-      const id = `${to.subject}|${name.toLowerCase()}`;
+      const raw = cleanTopic(topic ?? "");
+      if (!raw) continue; // soal tanpa materi tidak dijadikan "materi" sebesar subtes
+      const name = names[topicId(to.subject, raw)] ?? raw;
+      const id = topicId(to.subject, name);
       const s = stats.get(id) ?? { topic: name, subject: to.subject, right: 0, total: 0 };
       s.total++;
       if (ok) s.right++;
       stats.set(id, s);
     }
   }
-  const list = [...stats.values()]
-    .map((s) => ({ topic: s.topic, subject: s.subject, accuracy: s.right / s.total, questions: s.total }))
-    .filter((s) => s.questions >= 5 && s.accuracy < 0.8)
-    .sort((a, b) => a.accuracy - b.accuracy);
-  return list.length ? list : null;
+  return [...stats.values()].map((s) => ({ topic: s.topic, subject: s.subject, accuracy: s.right / s.total, questions: s.total }));
+}
+
+/** Hasil "rapikan nama materi" yang tersimpan; yang terbaru menang. */
+async function topicNames(supabase: SupabaseClient): Promise<Record<string, string>> {
+  const { data } = await supabase.from("ai_analysis_records").select("result").eq("kind", "topic_names").order("created_at");
+  return Object.assign({}, ...(data ?? []).map((r) => r.result?.map ?? {}));
 }
 
 /** Relasi embed Supabase bisa berupa objek atau larik, tergantung inferensi. */
@@ -129,14 +135,15 @@ export async function getDashboardData(supabase: SupabaseClient): Promise<Dashbo
     }),
   );
 
+  const { recommendations, insufficient } = recommend(await listTopics(supabase, await topicNames(supabase)));
+
   return {
     tryouts,
     scores: summarizeScores(tryouts.map((t) => ({ takenOn: t.takenOn, title: t.title, score: t.score }))),
     subjects,
     overall: overallAccuracy(subjects),
-    // Dihitung dari soal per topik, yang baru ada setelah Fase 2 dan 3.
-    recommendations: await topicRecommendations(supabase),
-    insufficient: null,
+    recommendations: recommendations.length ? recommendations : null,
+    insufficient,
     notes: null,
   };
 }

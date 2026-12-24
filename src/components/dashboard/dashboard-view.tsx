@@ -37,7 +37,7 @@ function heroSentence(data: DashboardData, targetDate: string | undefined): stri
     parts.push("Skor tryout terakhirmu sama dengan sebelumnya.");
   }
 
-  if (data.recommendations?.length) parts.push(`Ada ${data.recommendations.length} topik yang paling layak dibahas hari ini.`);
+  if (data.recommendations?.length) parts.push(`Ada ${data.recommendations.length} materi yang paling layak dibahas hari ini.`);
   return parts.join(" ");
 }
 
@@ -46,7 +46,9 @@ export function DashboardView({
   name,
   sample = false,
   targetDate,
+  tools,
 }: {
+  tools?: React.ReactNode;
   data: DashboardData;
   name: string;
   sample?: boolean;
@@ -158,13 +160,13 @@ export function DashboardView({
             <h2 id="rek-title" className={HEADING}>
               Hari ini belajar apa?
             </h2>
-            <p className="m-0 text-sm leading-normal text-muted">Disusun dari akurasi, jumlah soal, dan tren terbaru.</p>
+            <p className="m-0 text-sm leading-normal text-muted">Disusun per materi dari akurasi dan jumlah soal.</p>
           </div>
 
-          {hasRecs ? (
+          {hasRecs && (
             <>
               {data.recommendations!.slice(0, 4).map((r, i) => (
-                <div key={r.topic} className={cn("flex min-h-16 items-center gap-3.5 rounded-pill px-5 py-2 shadow-card", PILL_STYLES[i])}>
+                <div key={`${r.subject}|${r.topic}`} className={cn("flex min-h-16 items-center gap-3.5 rounded-pill px-5 py-2 shadow-card", PILL_STYLES[i])}>
                   <span aria-hidden="true" className="grid size-7 flex-none place-items-center rounded-full border-2 border-current text-[13px] font-bold">
                     {i + 1}
                   </span>
@@ -180,28 +182,34 @@ export function DashboardView({
                   </div>
                 </div>
               ))}
-              {data.insufficient && (
-                <div className="flex items-center gap-3.5 rounded-pill border-2 border-dashed border-[#C58DA3] px-5 py-3 text-muted">
-                  <span aria-hidden="true" className="grid size-7 flex-none place-items-center rounded-full border-2 border-dashed border-muted text-[13px] font-bold">
-                    –
-                  </span>
+            </>
+          )}
+          {data.insufficient.length > 0 && (
+            <>
+              <p className="m-0 text-sm font-bold text-muted">Ada yang salah, tapi soalnya masih sedikit</p>
+              {data.insufficient.slice(0, 5).map((r) => (
+                <div key={`${r.subject}|${r.topic}`} className="flex items-center gap-3.5 rounded-pill border-2 border-dashed border-[#C58DA3] px-5 py-2 text-muted">
                   <div className="min-w-0 flex-1">
-                    <div className="text-[15px] font-bold">
-                      {data.insufficient.topic} · {pct(data.insufficient.accuracy)}
-                    </div>
-                    <div className="text-xs leading-snug">Baru {data.insufficient.questions} soal. Sampel belum cukup, jadi belum direkomendasikan.</div>
+                    <div className="text-[15px] font-bold">{r.topic}</div>
+                    <div className="text-xs">{r.subject}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-base font-bold">{pct(r.accuracy)}</div>
+                    <div className="text-xs">{r.questions} soal</div>
                   </div>
                 </div>
-              )}
+              ))}
             </>
-          ) : (
+          )}
+          {!hasRecs && !data.insufficient.length && (
             <div className="flex flex-col gap-1 rounded-pill border-2 border-dashed border-[#C58DA3] px-5 py-4 text-muted">
               <div className="text-[15px] font-bold">Belum ada rekomendasi</div>
               <div className="text-sm leading-snug">
-                Rekomendasi dihitung dari soal per topik, yang baru tersedia setelah fitur analisis soal aktif. Skor dan akurasi per subtes sudah dihitung dari tryout yang kamu simpan.
+                Materi muncul dari soal yang punya nama materi: impor Pahamify di tryout, atau kunci modul yang memuat materi. Materi dengan akurasi 80% ke atas tidak ditampilkan.
               </div>
             </div>
           )}
+          {tools}
         </section>
 
         {data.notes && (

@@ -1,5 +1,6 @@
 import { ContinueCard } from "@/components/dashboard/continue-card";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
+import { TidyTopics } from "@/components/dashboard/tidy-topics";
 import { getDashboardData } from "@/lib/dashboard-data";
 import { createClient } from "@/lib/supabase/server";
 
@@ -21,7 +22,7 @@ export default async function DashboardPage() {
   return (
     <>
       {mark && <ContinueCard path={mark.path} page={mark.page} />}
-      <DashboardView data={data} name={name} targetDate={process.env.NEXT_PUBLIC_UTBK_DATE} />
+      <DashboardView data={data} name={name} targetDate={process.env.NEXT_PUBLIC_UTBK_DATE} tools={<TidyTopics />} />
     </>
   );
 }
