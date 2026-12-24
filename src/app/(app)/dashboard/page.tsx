@@ -1,3 +1,4 @@
+import { ContinueCard } from "@/components/dashboard/continue-card";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { getDashboardData } from "@/lib/dashboard-data";
 import { createClient } from "@/lib/supabase/server";
@@ -15,5 +16,12 @@ export default async function DashboardPage() {
   ]);
   const name = profile.data?.display_name || user!.email?.split("@")[0] || "Pengguna";
 
-  return <DashboardView data={data} name={name} targetDate={process.env.NEXT_PUBLIC_UTBK_DATE} />;
+  const mark = user!.user_metadata.bookmark as { path: string; page: number } | null | undefined;
+
+  return (
+    <>
+      {mark && <ContinueCard path={mark.path} page={mark.page} />}
+      <DashboardView data={data} name={name} targetDate={process.env.NEXT_PUBLIC_UTBK_DATE} />
+    </>
+  );
 }

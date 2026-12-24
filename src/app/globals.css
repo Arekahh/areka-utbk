@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap");
 @import "tailwindcss";
 
 /* Token desain dari HANDOFF bagian 3 (Tailwind v4: dideklarasikan lewat @theme) */
@@ -22,8 +23,8 @@
   --radius-pill: 22px;
   --radius-btn: 18px;
 
-  --shadow-card: 0 8px 22px rgba(32, 43, 60, 0.08);
-  --shadow-hero: 0 18px 40px rgba(52, 68, 92, 0.14);
+  --shadow-card: 4px 4px 0 rgba(58, 31, 51, 0.18);
+  --shadow-hero: 6px 6px 0 rgba(58, 31, 51, 0.22);
 }
 
 body {
@@ -43,3 +44,41 @@ textarea:focus-visible {
   outline: 3px solid #6B2F55;
   outline-offset: 3px;
 }
+
+/* Tema pixel minimalis: sudut kotak, garis tegas, bayangan tanpa blur */
+:root {
+  --font-display: "Pixelify Sans", system-ui, sans-serif;
+  --radius-hero: 4px;
+  --radius-card: 4px;
+  --radius-pill: 2px;
+  --radius-btn: 2px;
+  --shadow-card: 4px 4px 0 rgba(58, 31, 51, 0.18);
+  --shadow-hero: 6px 6px 0 rgba(58, 31, 51, 0.22);
+}
+img[src^="/mascot/"] { image-rendering: pixelated; }
+
+/* Kontrol bergaya pixel: garis 2px dan bayangan keras */
+button, select, textarea, input:not([type="file"]) { border: 2px solid var(--color-ink) !important; border-radius: 0 !important; }
+button { box-shadow: 3px 3px 0 var(--color-ink); }
+button:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: none; }
+button:disabled { box-shadow: none; }
+body { background: radial-gradient(var(--color-line) 1.5px, transparent 1.5px) 0 0 / 16px 16px, var(--color-bg); }
+
+/* Pembatas buku: pita yang turun dari tepi atas halaman */
+.ribboned::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  top: -4px;
+  right: 8%;
+  width: 40px;
+  height: 130px;
+  pointer-events: none;
+  background: url(/mascot/happy.png) center 68% / 34px no-repeat, #A83E68;
+  border-inline: 3px solid #3A1F33;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
+  filter: drop-shadow(3px 3px 0 rgba(58, 31, 51, 0.3));
+  animation: ribbon-drop 0.7s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@keyframes ribbon-drop { from { transform: translateY(-110%); } }
+@media (prefers-reduced-motion: reduce) { .ribboned::after { animation: none; } }

@@ -1,6 +1,7 @@
 "use client";
 import { use, useEffect, useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
+import { Grid } from "./grid";
 import { Viewer } from "../../latihan/viewer";
 import { Answers } from "../../latihan/answers";
 
@@ -12,7 +13,9 @@ export default function TryoutDetail({ params }: { params: Promise<{ id: string 
   const [db] = useState(() => (url && anon ? createBrowserSupabase(url, anon) : null));
   const [title, setTitle] = useState("");
   const [dir, setDir] = useState("");
-  const [path, setPath] = useState("");
+  const [subjects, setSubjects] = useState<{ id: string; name: string }[]>([]);
+  const [files, setFiles] = useState<string[]>([]);
+  const [part, setPart] = useState("soal"); // "soal" = PDF seluruh tryout, selain itu id subtes
   const [date, setDate] = useState("");
   const [score, setScore] = useState("");
   const [seconds, setSeconds] = useState(0);
@@ -30,13 +33,15 @@ export default function TryoutDetail({ params }: { params: Promise<{ id: string 
       const [{ data: auth }, t] = await Promise.all([db.auth.getUser(), db.from("tryouts").select("title, taken_on, total_score").eq("id", id).maybeSingle()]);
       if (!auth.user || !t.data) return setMsg("Tryout tidak ditemukan atau sesi habis.");
       const folder = `${auth.user.id}/to/${id}`;
-      const list = await db.storage.from("uploads").list(folder);
+      const [list, subs] = await Promise.all([db.storage.from("uploads").list(folder), db.from("subjects").select("id, name").order("name")]);
+      if (subs.error) return setMsg(`Gagal memuat subtes: ${subs.error.message}`);
       if (list.error) return setMsg(`Gagal memuat PDF: ${list.error.message}`);
       setTitle(t.data.title);
       setDir(folder);
       setDate(t.data.taken_on);
       setScore(t.data.total_score?.toString() ?? "");
-      if (list.data[0]) setPath(`${folder}/${list.data[0].name}`);
+      setSubjects(subs.data);
+      setFiles(list.data.map((f) => f.name));
       setMsg("");
     })();
   }, [db, id]);
@@ -52,12 +57,36 @@ export default function TryoutDetail({ params }: { params: Promise<{ id: string 
     if (!db || !file) return;
     if (file.size > 15 * 1024 * 1024) return setMsg("Ukuran PDF maksimal 15 MB.");
     setMsg("Mengunggah...");
-    const next = `${dir}/soal.pdf`;
+    const name = `${part}.pdf`;
+    const next = `${dir}/${name}`;
     const { error } = await db.storage.from("uploads").upload(next, file, { contentType: "application/pdf" });
     if (error) return setMsg(`Gagal mengunggah: ${error.message}`);
-    setPath(next);
+    setFiles((f) => [...f, name]);
     setMsg("");
   }
+
+  async function uploadMany(list: File[]) {
+    if (!db || !list.length) return;
+    const clean = (t: string) => ` ${t.toLowerCase().replace(/\.pdf$/, "").replace(/[^a-z]+/g, " ").trim()} `;
+    const done: string[] = [];
+    const failed: string[] = [];
+    setMsg("Mengunggah...");
+    for (const file of list) {
+      const hits = subjects.filter((s) => {
+        const short = clean(s.name).trim().split(" ").filter((w) => w !== "dalam").map((w) => w[0]).join("");
+        return clean(file.name).includes(clean(s.name)) || clean(file.name).includes(` ${short} `);
+      });
+      if (hits.length !== 1 || file.size > 15 * 1024 * 1024) { failed.push(file.name); continue; }
+      const name = `${hits[0].id}.pdf`;
+      const { error } = await db.storage.from("uploads").upload(`${dir}/${name}`, file, { contentType: "application/pdf" });
+      if (error) failed.push(`${file.name} (${error.message})`);
+      else done.push(name);
+    }
+    setFiles((f) => [...f, ...done]);
+    setMsg(`${done.length} PDF tersimpan.${failed.length ? ` Belum masuk, unggah lewat tombol subtesnya: ${failed.join(", ")}` : ""}`);
+  }
+
+  const path = dir && files.includes(`${part}.pdf`) ? `${dir}/${part}.pdf` : "";
 
   return (
     <div className="space-y-4">
@@ -74,12 +103,29 @@ export default function TryoutDetail({ params }: { params: Promise<{ id: string 
           </button>
         </div>
       )}
-      {dir && !path && <label className="block">Unggah PDF soal <input type="file" accept="application/pdf" onChange={(e) => upload(e.target.files?.[0])} /></label>}
+      {db && dir && <Grid db={db} tryoutId={id} />}
+      {dir && <h2 className="font-display text-xl text-ink">PDF soal: pilih subtes dulu</h2>}
+      {dir && (
+        <label className="block text-sm">Unggah banyak sekaligus (nama file memuat nama atau singkatan subtes){" "}
+          <input type="file" accept="application/pdf" multiple onChange={(e) => { uploadMany([...(e.target.files ?? [])]); e.target.value = ""; }} />
+        </label>
+      )}
+      {dir && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="PDF soal per subtes">
+          {[{ id: "soal", name: "Semua subtes" }, ...subjects].map((s) => (
+            <button key={s.id} aria-pressed={part === s.id} onClick={() => setPart(s.id)}
+              className={`rounded-btn border px-3 py-2 ${part === s.id ? "border-primary bg-soft" : "border-line bg-card"}`}>
+              {s.name}{files.includes(`${s.id}.pdf`) && " · PDF"}
+            </button>
+          ))}
+        </div>
+      )}
+      {dir && !path && <label key={part} className="block">Unggah PDF soal <input type="file" accept="application/pdf" onChange={(e) => upload(e.target.files?.[0])} /></label>}
       {db && path && (
-        <>
+        <div key={path} className="space-y-4">
           <Viewer db={db} path={path} />
-          <Answers db={db} path={path} tryoutId={id} />
-        </>
+          <Answers db={db} path={path} tryoutId={id} defaultSubject={part === "soal" ? "" : part} />
+        </div>
       )}
     </div>
   );

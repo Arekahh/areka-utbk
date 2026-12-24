@@ -6,6 +6,7 @@ import {
   type ScoreSummary,
   type SubjectStat,
 } from "@/lib/analytics/accuracy";
+import { parseKey, sameAnswer } from "@/lib/answer-key";
 
 export type TryoutItem = {
   id: string;
@@ -39,16 +40,27 @@ export type DashboardData = {
 // Topik dari TO PDF. Hanya topik dengan minimal 5 soal dan akurasi di bawah 80%.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function topicRecommendations(db: any): Promise<Recommendation[] | null> {
-  const [saved, tryouts] = await Promise.all([db.from("module_answers").select("data"), db.from("tryouts").select("id")]);
+  const [saved, tryouts] = await Promise.all([db.from("module_answers").select("path, data"), db.from("tryouts").select("id")]);
   if (saved.error || tryouts.error) return null;
   const alive = new Set(tryouts.data.map((t: { id: string }) => t.id));
   const stats = new Map<string, { topic: string; subject: string; right: number; total: number }>();
-  for (const { data } of saved.data) {
-    if (!data?.to || !alive.has(data.to.tryoutId)) continue;
-    for (const [topic, ok] of data.to.items as [string, boolean][]) {
-      if (!topic) continue;
-      const id = `${data.to.subject}|${topic.toLowerCase()}`;
-      const s = stats.get(id) ?? { topic, subject: data.to.subject, right: 0, total: 0 };
+  for (const { path, data } of saved.data) {
+    let to: { subject: string; items: [string, boolean][] } | null = null;
+    if (data?.to) {
+      if (!alive.has(data.to.tryoutId)) continue;
+      to = data.to;
+    } else if (data?.done && String(path).includes("/modules/")) {
+      // Modul latihan yang sudah dinilai.
+      const mine = parseKey(data.answers ?? "");
+      const file = String(path).split("/").pop()!.replace(/^\d+-/, "").replace(/\.pdf$/i, "").replace(/_/g, " ");
+      const graded = [...parseKey(data.key ?? "").values()].filter((k) => !k.unsure);
+      to = { subject: file, items: graded.map((k) => [k.topic, sameAnswer(mine.get(k.number)?.answer ?? "", k.answer)]) };
+    }
+    if (!to) continue;
+    for (const [topic, ok] of to.items) {
+      const name = topic || to.subject; // tanpa topik: dikelompokkan per subtes
+      const id = `${to.subject}|${name.toLowerCase()}`;
+      const s = stats.get(id) ?? { topic: name, subject: to.subject, right: 0, total: 0 };
       s.total++;
       if (ok) s.right++;
       stats.set(id, s);

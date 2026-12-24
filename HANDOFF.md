@@ -2,6 +2,17 @@
 
 Dokumen ini merangkum semua yang sudah diputuskan dan dikerjakan, supaya AI atau developer berikutnya bisa melanjutkan tanpa bertanya ulang. Baca bagian 1 sampai 3 dulu, lalu pakai prompt di bagian 9.
 
+## 0. Terbaru (23 Des 2026)
+
+- Mode buku memakai `page-flip` (`latihan/flipbook.tsx`); mode coret di buku memakai 2 halaman datar. Bookmark di `user_metadata.bookmark`, kartu di dasbor (`continue-card.tsx`). Belum diuji di browser.
+
+- Penampil PDF (`viewer.tsx`): mode gulir (render malas) dan mode buku (2 halaman, geser/panah, animasi). Belum diuji di browser.
+
+- `/tryouts/[id]`: isi cepat benar/salah per subtes (`grid.tsx`, disimpan ke `tryout_results` + `module_answers` path `{uid}/grid/...`), PDF soal + kunci, edit judul/tanggal/skor, timer.
+- Latihan: folder, preview, unggah banyak, PDF.js build legacy. Tema pixel di `globals.css`. Gemini coba ulang saat 503.
+- Migrasi 005 dan 006 sudah dijalankan pengguna. Deploy: `npx vercel --prod`.
+- Tinjau Soal (`[id]/review`): bookmarklet Pahamify menyalin 30 soal + jawaban benar/salah ke clipboard, ditempel dan disimpan (skor + topik via `module_answers` path `{uid}/review/...`). BELUM diuji di Pahamify asli — selektor "arrow terakhir di baris 1/30" dan deteksi warna correct/yours (hijau/merah) adalah tebakan dari screenshot, perlu dikonfirmasi user lalu disetel ulang jika meleset. Analitica: TIDAK dibuatkan scraper (Flutter/canvas, render dinamis; 4 soal terakhir tampak terkunci — kemungkinan batasan produk, bukan bug). Belum: bank soal, verifikasi coretan di browser nyata.
+
 ## 1. Status
 
 Fase 1 selesai. Fase 2 **bagian pertama** selesai: unggah screenshot hasil tryout, ekstraksi AI, konfirmasi manual (inilah MVP yang disarankan di bagian 4). Kode di folder `areka-utbk/`, lihat README.md.

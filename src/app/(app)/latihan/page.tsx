@@ -28,6 +28,11 @@ export default function LatihanPage() {
       if (!auth.user) return setMsg("Sesi habis, login ulang.");
       setFolders(auth.user.user_metadata.folders ?? []);
       setPlaced(auth.user.user_metadata.placed ?? {});
+      const mark = auth.user.user_metadata.bookmark;
+      if (mark && new URLSearchParams(location.search).has("lanjut")) {
+        history.replaceState(null, "", "/latihan");
+        setOpen(mark.path);
+      }
       const dir = `${auth.user.id}/modules`;
       const { data, error } = await db.storage.from("uploads").list(dir, { limit: 100 });
       if (error) return setMsg(`Gagal memuat: ${error.message}`);
@@ -73,6 +78,7 @@ export default function LatihanPage() {
     if (error) return setMsg(`Gagal menghapus: ${error.message}`);
     const rows = await Promise.all(["module_strokes", "module_answers"].map((t) => db.from(t).delete().eq("path", open)));
     const failed = rows.find((r) => r.error)?.error;
+    await db.auth.getUser().then(({ data }) => (data.user?.user_metadata.bookmark?.path === open ? db.auth.updateUser({ data: { bookmark: null } }) : null));
     setOpen("");
     setVersion((v) => v + 1);
     if (failed) alert(`Modul terhapus, tapi datanya belum: ${failed.message}`);

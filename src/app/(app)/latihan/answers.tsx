@@ -9,12 +9,12 @@ type Data = { answers: string; key: string; done: boolean; to?: To };
 const area = "h-48 w-full rounded-btn border border-line bg-card p-3";
 const btn = "rounded-btn border border-line bg-card px-4 py-2 disabled:opacity-50";
 
-export function Answers({ db, path, tryoutId }: { db: SupabaseClient; path: string; tryoutId?: string }) {
+export function Answers({ db, path, tryoutId, defaultSubject = "" }: { db: SupabaseClient; path: string; tryoutId?: string; defaultSubject?: string }) {
   const [d, setD] = useState<Data | null>(null);
   const [msg, setMsg] = useState("Memuat jawaban...");
 
   const [subjects, setSubjects] = useState<{ id: string; name: string }[]>([]);
-  const [subject, setSubject] = useState("");
+  const [subject, setSubject] = useState(defaultSubject);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -41,8 +41,8 @@ export function Answers({ db, path, tryoutId }: { db: SupabaseClient; path: stri
   async function fromPdf(file?: File) {
     if (!file || !d) return;
     try {
-      const pdfjs = await import("pdfjs-dist");
-      pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+      const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
       const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
       let text = "";
       for (let i = 1; i <= doc.numPages; i++) {
@@ -86,7 +86,7 @@ export function Answers({ db, path, tryoutId }: { db: SupabaseClient; path: stri
   return (
     <section className="space-y-3">
       <h2 className="font-display text-xl text-ink">Jawaban dan kunci</h2>
-      <p className="text-muted">Satu baris per nomor, contoh: 1 | C. Untuk kunci TO pakai: 1 | C | yakin | topik | pembahasan. Jawabanmu dan kunci disimpan saat kamu pindah kotak.</p>
+      <p className="text-muted">Cara cepat: ketik deretan huruf, misalnya CADBE-A (- = kosong). Atau satu baris per nomor: 1 | C. Untuk kunci TO pakai: 1 | C | yakin | topik | pembahasan. Jawabanmu dan kunci disimpan saat kamu pindah kotak.</p>
       <div className="grid gap-3 md:grid-cols-2">
         <label>Jawabanmu
           <textarea className={area} value={d.answers} onChange={(e) => setD({ ...d, answers: e.target.value, done: false })} onBlur={() => save(d)} />

@@ -11,8 +11,8 @@ export function Thumb({ db, path }: { db: SupabaseClient; path: string }) {
       try {
         let url = localStorage.getItem(`thumb:${path}`);
         if (!url) {
-          const pdfjs = await import("pdfjs-dist");
-          pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+          const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+          pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
           const { data, error } = await db.storage.from("uploads").download(path);
           if (error) return;
           const page = await (await pdfjs.getDocument({ data: await data.arrayBuffer() }).promise).getPage(1);

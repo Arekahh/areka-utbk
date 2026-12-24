@@ -78,10 +78,16 @@ export async function deleteTryout(_prev: DeleteState, formData: FormData): Prom
   if (!data?.length) return { error: "Tryout tidak ditemukan. Mungkin sudah dihapus." };
 
   const { data: auth } = await supabase.auth.getUser();
-  const pdf = `${auth.user?.id}/to/${id.data}/soal.pdf`;
-  const removed = await supabase.storage.from("uploads").remove([pdf]);
-  if (removed.error) console.error("hapus PDF tryout gagal", removed.error);
-  await Promise.all(["module_strokes", "module_answers"].map((t) => supabase.from(t).delete().eq("path", pdf)));
+  // Hapus semua PDF tryout ini (gabungan dan per subtes) beserta coretan dan jawabannya.
+  const folder = `${auth.user?.id}/to/${id.data}`;
+  const listed = await supabase.storage.from("uploads").list(folder);
+  if (listed.error) console.error("daftar PDF tryout gagal", listed.error);
+  const pdfs = (listed.data ?? []).map((f) => `${folder}/${f.name}`);
+  if (pdfs.length) {
+    const removed = await supabase.storage.from("uploads").remove(pdfs);
+    if (removed.error) console.error("hapus PDF tryout gagal", removed.error);
+    await Promise.all(["module_strokes", "module_answers"].map((t) => supabase.from(t).delete().in("path", pdfs)));
+  }
 
   revalidatePath("/dashboard");
   revalidatePath("/tryouts");

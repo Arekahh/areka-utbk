@@ -11,3 +11,9 @@ it("membandingkan jawaban", () => {
   expect(sameAnswer("37,5", "37.5")).toBe(true);
   expect(sameAnswer("5", "-5")).toBe(false);
 });
+
+it("membaca deretan huruf", () => {
+  const rows = parseKey("CAd-E B");
+  expect([...rows.keys()]).toEqual([1, 2, 3, 5, 6]);
+  expect(rows.get(3)?.answer).toBe("D");
+});
