@@ -99,3 +99,6 @@ input[type="file"]::file-selector-button {
 body { padding-bottom: 6rem; }
 /* Mode fokus: sembunyikan header */
 .focus-mode header { display: none; }
+
+/* Layar penuh di Latihan: tidak ada yang menutupi soal */
+.reading .buddy { display: none; }

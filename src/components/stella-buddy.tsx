@@ -97,7 +97,7 @@ export function StellaBuddy({ userId, providers }: { userId: string; providers: 
 
   if (page === "chat") return null;
   if (spot.hidden)
-    return <button className="fixed right-0 bottom-24 z-50 bg-soft px-2 py-3 text-xs font-bold [writing-mode:vertical-rl]" onClick={() => place({ x: 12, y: 12, hidden: false })}>Panggil Stella</button>;
+    return <button aria-label="Panggil Stella" className="buddy fixed right-0 bottom-2 z-50 h-7 w-4 border-0! bg-soft p-0 text-[10px] opacity-40 shadow-none!" onClick={() => place({ x: 12, y: 12, hidden: false })}>★</button>;
   const onLeft = !open && typeof window !== "undefined" && spot.x > window.innerWidth / 2;
   return (
     <div ref={box} style={open ? { right: 12, bottom: 12 } : { right: spot.x, bottom: spot.y }}

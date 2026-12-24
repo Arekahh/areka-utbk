@@ -110,7 +110,7 @@ function Page({ doc, n, ratio, db, path, draw, report, queueRef, onInk, touch, s
     <div ref={box} data-page={n} className={`relative w-full border border-line bg-white ${marked === n ? "ribboned" : ""}`} style={{ aspectRatio: ratio }}>
       <canvas ref={pdf} className="block h-full w-full" />
       <canvas ref={ink} className="absolute inset-0 h-full w-full"
-        style={{ touchAction: draw ? "none" : "pan-y", cursor: draw ? "crosshair" : "auto" }}
+        style={{ touchAction: draw ? "none" : "pan-x pan-y", cursor: draw ? "crosshair" : "auto" }}
         onPointerDown={(e) => {
           if (!draw || !ready || !e.isPrimary || e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -143,6 +143,8 @@ export function Viewer({ db, path, onInk, onMark }: { db: SupabaseClient; path: 
   }, [doc, path]);
   const [ratio, setRatio] = useState(0.707);
   const [book, setBook] = useState(false);
+  const [tools, setTools] = useState(false);
+  const [zoom, setZoom] = useState(1);
   const [wide, setWide] = useState(true);
   const [left, setLeft] = useState(1);
   const [draw, setDraw] = useState(false);
@@ -291,17 +293,27 @@ export function Viewer({ db, path, onInk, onMark }: { db: SupabaseClient; path: 
         </div>
       )}
       {isModule && <p className="text-sm text-muted">Klik kanan atau tahan halaman untuk menaruh pembatas.</p>}
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 bg-bg py-2">
+      <div className="pointer-events-none sticky top-0 z-10 flex justify-end">
+        <button className="pointer-events-auto h-6 w-8 border-0! bg-card/60 text-xs leading-none opacity-50 shadow-none!" aria-expanded={tools} aria-label="Alat PDF" onClick={() => setTools(!tools)}>⋯</button>
+      </div>
+      {status && <p role="status" className="text-muted">{status}</p>}
+      {tools && <div className="sticky top-6 z-10 flex flex-wrap items-center gap-1 border-2 border-ink bg-bg p-1 text-xs [&>*]:px-2! [&>*]:py-1!">
+        {!(book && !draw) && <>
+          <button className={btn} aria-label="Perkecil" disabled={zoom <= 0.5} onClick={() => setZoom(zoom - 0.25)}>−</button>
+          <button className={btn} aria-label="Ukuran normal" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
+          <button className={btn} aria-label="Perbesar" disabled={zoom >= 3} onClick={() => setZoom(zoom + 0.25)}>+</button>
+        </>}
         <button className={btn} onClick={() => { last.current = null; setTouched(false); setBook(!book); }}>{book ? "Tampilan: buku" : "Tampilan: gulir"}</button>
         <button className={btn} aria-pressed={draw} onClick={() => setDraw(!draw)}>{draw ? "Mode: coret" : "Mode: geser"}</button>
         <button className={btn} disabled={!touched} onClick={() => last.current?.undo()}>Batalkan</button>
         <button className={btn} disabled={!touched} onClick={() => last.current?.clear()}>Bersihkan halaman</button>
         {link && <a className={btn} href={link} target="_blank" rel="noreferrer">Buka PDF asli</a>}
-        <span role="status" className="text-muted">{status}</span>
-      </div>
+      </div>}
       {doc && !book && (
-        <div className="mx-auto max-w-3xl space-y-3">
-          {pages.map((n) => <Page key={n} doc={doc} n={n} ratio={ratio} {...shared} />)}
+        <div className="overflow-x-auto">
+          <div className="mx-auto space-y-3" style={{ width: `${zoom * 100}%`, maxWidth: `${48 * zoom}rem` }}>
+            {pages.map((n) => <Page key={n} doc={doc} n={n} ratio={ratio} {...shared} />)}
+          </div>
         </div>
       )}
       {doc && book && !draw && start !== null && (
@@ -309,8 +321,10 @@ export function Viewer({ db, path, onInk, onMark }: { db: SupabaseClient; path: 
       )}
       {doc && book && draw && (
         <div>
-          <div className="mx-auto grid max-w-6xl md:grid-cols-2">
-            {spread.map((n) => <Page key={n} doc={doc} n={n} ratio={ratio} {...shared} />)}
+          <div className="overflow-x-auto">
+            <div className="mx-auto grid md:grid-cols-2" style={{ width: `${zoom * 100}%`, maxWidth: `${72 * zoom}rem` }}>
+              {spread.map((n) => <Page key={n} doc={doc} n={n} ratio={ratio} {...shared} />)}
+            </div>
           </div>
           <div className="mt-3 flex items-center justify-center gap-3">
             <button className={btn} disabled={left <= 1} onClick={() => go(-1)}>Sebelumnya</button>

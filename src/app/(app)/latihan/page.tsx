@@ -20,7 +20,8 @@ export default function LatihanPage() {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
     addEventListener("keydown", esc);
     document.body.style.overflow = "hidden";
-    return () => { removeEventListener("keydown", esc); document.body.style.overflow = ""; };
+    document.body.classList.add("reading");
+    return () => { removeEventListener("keydown", esc); document.body.style.overflow = ""; document.body.classList.remove("reading"); };
   }, [full]);
   const [msg, setMsg] = useState("Memuat daftar modul...");
   const [version, setVersion] = useState(0);
