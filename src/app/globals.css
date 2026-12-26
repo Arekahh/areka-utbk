@@ -1,0 +1,104 @@
+@import url("https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap");
+@import "tailwindcss";
+
+/* Token desain dari HANDOFF bagian 3 (Tailwind v4: dideklarasikan lewat @theme) */
+@theme {
+  --color-bg: #FFF1F5;
+  --color-primary: #6B2F55;
+  --color-ink: #3A1F33;
+  --color-accent: #F4A9BE;
+  --color-mid: #A83E68;
+  --color-soft: #FBDCE6;
+  --color-line: #F5E3E9;
+  --color-card: #ffffff;
+  --color-text: #44303D;
+  --color-muted: #705666;
+  --color-danger: #8a2f3b;
+
+  --font-display: var(--font-sora), system-ui, sans-serif;
+  --font-body: var(--font-jakarta), system-ui, sans-serif;
+
+  --radius-hero: 36px;
+  --radius-card: 28px;
+  --radius-pill: 22px;
+  --radius-btn: 18px;
+
+  --shadow-card: 4px 4px 0 rgba(58, 31, 51, 0.18);
+  --shadow-hero: 6px 6px 0 rgba(58, 31, 51, 0.22);
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at 12% 0%, #f6f8fc 0, rgba(246, 248, 252, 0) 42%),
+    #FFF1F5;
+  color: #44303D;
+  font-family: var(--font-body);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #6B2F55;
+  outline-offset: 3px;
+}
+
+/* Tema pixel minimalis: sudut kotak, garis tegas, bayangan tanpa blur */
+:root {
+  --font-display: "Pixelify Sans", system-ui, sans-serif;
+  --radius-hero: 4px;
+  --radius-card: 4px;
+  --radius-pill: 2px;
+  --radius-btn: 2px;
+  --shadow-card: 4px 4px 0 rgba(58, 31, 51, 0.18);
+  --shadow-hero: 6px 6px 0 rgba(58, 31, 51, 0.22);
+}
+img[src^="/mascot/"] { image-rendering: pixelated; }
+
+/* Kontrol bergaya pixel: garis 2px dan bayangan keras */
+button, select, textarea, input:not([type="file"]) { border: 2px solid var(--color-ink) !important; border-radius: 0 !important; }
+button { box-shadow: 3px 3px 0 var(--color-ink); }
+button:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: none; }
+button:disabled { box-shadow: none; }
+body { background: radial-gradient(var(--color-line) 1.5px, transparent 1.5px) 0 0 / 16px 16px, var(--color-bg); }
+
+/* Pembatas buku: pita yang turun dari tepi atas halaman */
+.ribboned::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  top: -4px;
+  right: 8%;
+  width: 40px;
+  height: 130px;
+  pointer-events: none;
+  background: url(/mascot/happy.png) center 68% / 34px no-repeat, #A83E68;
+  border-inline: 3px solid #3A1F33;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
+  filter: drop-shadow(3px 3px 0 rgba(58, 31, 51, 0.3));
+  animation: ribbon-drop 0.7s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@keyframes ribbon-drop { from { transform: translateY(-110%); } }
+@media (prefers-reduced-motion: reduce) { .ribboned::after { animation: none; } }
+
+/* Tombol unggah: besar dan jelas, bukan teks kecil */
+input[type="file"] { max-width: 100%; cursor: pointer; }
+input[type="file"]::file-selector-button {
+  margin: 4px 12px 4px 0; padding: 12px 20px; font: inherit; font-weight: 700; cursor: pointer;
+  background: var(--color-soft); color: var(--color-ink); border: 2px solid var(--color-ink); box-shadow: 3px 3px 0 var(--color-ink);
+}
+
+/* Stella mengambang */
+@keyframes bob { 50% { transform: translateY(-7px); } }
+@keyframes pop { 30% { transform: scale(1.18) rotate(-6deg); } 60% { transform: scale(0.95) rotate(4deg); } }
+.buddy-head img { animation: bob 2.6s ease-in-out infinite; }
+.buddy-head { animation: pop 0.6s ease-out; }
+@media (prefers-reduced-motion: reduce) { .buddy-head, .buddy-head img { animation: none; } }
+body { padding-bottom: 6rem; }
+/* Mode fokus: sembunyikan header */
+.focus-mode header { display: none; }
+
+/* Layar penuh di Latihan: tidak ada yang menutupi soal */
+.reading .buddy { display: none; }
