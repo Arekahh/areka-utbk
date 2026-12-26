@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { StellaHead } from "@/components/mascot/stella";
+import { Mascot } from "@/components/mascot/mascot";
 import { Alert } from "@/components/ui/field";
 import { buttonVariants } from "@/components/ui/button";
 import { listTryouts } from "@/lib/dashboard-data";
@@ -53,7 +53,7 @@ export default async function TryoutsPage({ searchParams }: { searchParams: Prom
 
       {tryouts.length === 0 ? (
         <div className="flex flex-col items-start gap-3 rounded-card bg-card p-8 shadow-card">
-          <StellaHead mood="happy" className="w-20" />
+          <Mascot mood="happy" className="w-20" />
           <h2 className="m-0 font-display text-xl font-bold text-ink">Belum ada tryout</h2>
           <p className="m-0 text-text">Catat tryout pertamamu. Skor, grafik, dan akurasi per subtes dihitung otomatis dari yang kamu simpan.</p>
           <Link href="/tryouts/new" className={buttonVariants({ size: "sm" })}>

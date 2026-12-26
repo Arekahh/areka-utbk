@@ -1,13 +1,15 @@
 "use client";
+import { useToshi } from "@/components/mascot/mascot";
 import { getFocus, moodOf, type Mood } from "@/lib/focus";
 import { useEffect, useRef, useState } from "react";
-import { StellaHead } from "@/components/mascot/stella";
+import { Mascot } from "@/components/mascot/mascot";
 import type { ChatProvider, Turn } from "@/lib/ai/chat";
 
 const LABEL: Record<ChatProvider, string> = { cloudflare: "Cloudflare", gemini: "Gemini" };
 const STARTERS = ["progres aku gimana?", "hari ini belajar apa?", "modul mana yg belum tamat?"];
 
 export function Chat({ userId, providers, compact, onMood }: { userId: string; providers: ChatProvider[]; compact?: boolean; onMood?: (m: Mood) => void }) {
+  const toshi = useToshi();
   const store = `stella-chat-${userId}`;
   const [turns, setTurns] = useState<Turn[] | null>(null);
   const [hidden, setHidden] = useState(0); // bubble balasan yang belum dimunculkan
@@ -64,7 +66,7 @@ export function Chat({ userId, providers, compact, onMood }: { userId: string; p
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ provider, turns: merged.slice(-12), focus: getFocus() || undefined }),
+        body: JSON.stringify({ provider, turns: merged.slice(-12), focus: getFocus() || undefined, persona: toshi ? "toshi" : "stella" }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
@@ -87,7 +89,7 @@ export function Chat({ userId, providers, compact, onMood }: { userId: string; p
   return (
     <section className="mx-auto flex w-full max-w-2xl flex-col gap-3">
       <div className="flex items-center gap-3">
-        <StellaHead mood={mood} className="w-14" />
+        <Mascot mood={mood} className="w-14" />
         <div className="min-w-0 flex-1">
           <h1 className="m-0 font-display text-2xl text-ink">Chat Stella</h1>
           <p className="m-0 text-sm text-muted">{busy || hidden ? "lagi ngetik..." : "online"}</p>

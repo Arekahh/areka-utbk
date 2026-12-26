@@ -5,7 +5,7 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 import { Thumb } from "./thumb";
 import { Viewer } from "./viewer";
 import { Answers } from "./answers";
-import { StellaHead } from "@/components/mascot/stella";
+import { Mascot } from "@/components/mascot/mascot";
 import { MODULE_STATUS, moduleStatus, type ModuleStatus } from "@/lib/progress";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -207,7 +207,7 @@ export default function LatihanPage() {
           })}
         </div>
       )}
-      {!open && <StellaHead mood="calm" className="w-28" />}
+      {!open && <Mascot mood="calm" className="w-28" />}
       {db && open && (
         <div key={open} className={full && open ? "fixed inset-0 z-40 space-y-4 overflow-auto bg-bg p-3" : "space-y-4"}>
           <div className="flex flex-wrap items-center gap-4">

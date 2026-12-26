@@ -1,6 +1,7 @@
+import { Mascot } from "@/components/mascot/mascot";
 import Link from "next/link";
 import { ScoreChart } from "@/components/charts/score-chart";
-import { Stella, StellaHead } from "@/components/mascot/stella";
+import { Stella } from "@/components/mascot/stella";
 import { buttonVariants } from "@/components/ui/button";
 import type { DashboardData, Recommendation } from "@/lib/dashboard-data";
 import { daysUntil, formatDate, formatDateShort, greeting, num, pct } from "@/lib/format";
@@ -120,7 +121,7 @@ export function DashboardView({
           </h2>
           {latestTwo.length === 0 ? (
             <div className={cn(CARD, "flex flex-col items-start gap-3 p-6")}>
-              <StellaHead mood="open" className="w-16" />
+              <Mascot mood="open" className="w-16" />
               <p className="m-0 text-sm leading-relaxed text-text">Belum ada tryout. Catat tryout pertamamu, lalu skor dan grafik akan muncul di sini.</p>
               {!sample && (
                 <Link href="/tryouts/new" className={buttonVariants({ size: "sm" })}>
@@ -216,7 +217,7 @@ export function DashboardView({
           <section aria-label="Catatan dari Stella" className="flex min-w-50 flex-[0_1_240px] flex-col gap-5">
             {data.notes.map((n, i) => (
               <article key={n} className={cn(CARD, "flex flex-col items-center gap-3 px-5 py-5.5 text-center")}>
-                <StellaHead mood={i % 2 === 0 ? "open" : "happy"} className="w-24" />
+                <Mascot mood={i % 2 === 0 ? "open" : "happy"} className="w-24" />
                 <div className="text-xs font-bold tracking-widest text-muted uppercase">Catatan Stella</div>
                 <p className="m-0 text-sm leading-relaxed text-text">{n}</p>
               </article>

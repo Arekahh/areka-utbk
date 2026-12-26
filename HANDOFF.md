@@ -4,6 +4,10 @@ Dokumen ini merangkum semua yang sudah diputuskan dan dikerjakan, supaya AI atau
 
 ## 0. Terbaru (24 Des 2026)
 
+- Kuliah: tab Jadwal (`schedule` di data kuliah: hari, jam, ruang) dan 'Kuliah hari ini' di Beranda. Label chat pakai nama Toshi di area kuliah. Belum diuji di browser.
+
+- Mode Kuliah pakai karakter Toshi (`public/toshi/*.png`, `components/mascot/mascot.tsx` memilih Toshi/Stella menurut halaman). Chat pakai persona Toshi (`TOSHI_SYSTEM` di route chat). `/kuliah` punya tab Beranda (ringkasan tugas, ujian, laporan). Belum diuji di browser.
+
 - Elektro (`/elektro`, dari Kuliah): Laporan praktikum (tabel, statistik, regresi, grafik, salin ke Excel), Kalkulator (seri/paralel, pembagi, RC/RL/LC, impedansi, daya AC, dB, warna resistor), Konversi awalan, Rumus, Komponen. Data di `module_answers` path `{uid}/elektro`. Logika di `lib/elektro/*` (ada tes). Stella membaca rangkaian dari textarea. BELUM: foto skema, karena chat masih teks saja.
 
 - Pembatas: satu per buku (pembatas baru menggantikan yang lama, `lib/bookmarks.ts`).

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { StellaHead } from "@/components/mascot/stella";
+import { Mascot } from "@/components/mascot/mascot";
 import { parseKey, sameAnswer } from "@/lib/answer-key";
 import { fadeOutTamatSong, playTamatSong } from "@/lib/tamat-song";
 
@@ -116,7 +116,7 @@ export function Answers({ db, path, tryoutId, defaultSubject = "", onSaved }: { 
       <span role="status" className="ml-3 text-muted">{msg}</span>
       {d.done && graded.length > 0 && (
         <div className="flex gap-4">
-          <StellaHead mood={ratio >= 0.85 ? "excited" : ratio >= 0.6 ? "happy" : "sad"} className="w-24 self-start" />
+          <Mascot mood={ratio >= 0.85 ? "excited" : ratio >= 0.6 ? "happy" : "sad"} className="w-24 self-start" />
           <div>
             <p className="font-display text-xl text-ink">{right} benar dari {graded.length} soal</p>
             {wrong.map((k) => (

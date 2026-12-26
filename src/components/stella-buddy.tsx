@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Chat } from "@/app/(app)/chat/chat";
-import { StellaHead } from "@/components/mascot/stella";
+import { Mascot } from "@/components/mascot/mascot";
 import type { ChatProvider } from "@/lib/ai/chat";
 import type { Mood } from "@/lib/focus";
 
@@ -10,12 +10,15 @@ const LINES: Record<string, [Mood, string][]> = {
   dashboard: [["happy", "haloo bub, mau belajar apa hari ini?"], ["calm", "klik ak klo mau tau target hari ini"]],
   latihan: [["excited", "gas bub satu nomor dlu"], ["calm", "klo mentok tanya ak aja, ak baca PDF nya"]],
   tryouts: [["calm", "mau ak bantu baca hasil TO nya?"], ["happy", "salah itu bahan belajar kok"]],
+  kuliah: [["calm", "yo, hari ini matkul apa dulu?"], ["happy", "tugas yang deket deadline dicek dulu ya"]],
+  elektro: [["excited", "yuk hitung rangkaiannya"], ["calm", "laporan praktikum jangan lupa tenggatnya"]],
   ulang: [["happy", "yayaya, ulangin pelan pelan"], ["excited", "satu soal lagi bub!"]],
   other: [["calm", "jangan lupa minum bub"], ["happy", "ak di sini yaa"], ["calm", "istirahat bentar juga gapapa"]],
 };
 
 export function StellaBuddy({ userId, providers }: { userId: string; providers: ChatProvider[] }) {
   const page = usePathname().split("/")[1];
+  const name = page === "kuliah" || page === "elektro" ? "Toshi" : "Stella";
   const [open, setOpen] = useState(false);
   const [say, setSay] = useState("");
   const [mood, setMood] = useState<Mood>("calm");
@@ -112,12 +115,12 @@ export function StellaBuddy({ userId, providers }: { userId: string; providers: 
         <button className="bg-card px-2 py-1 text-xs" onClick={() => document.documentElement.classList.toggle("focus-mode")}>Fokus</button>
         {!open && <button className="bg-card px-2 py-1 text-xs" onClick={talk}>Colek</button>}
         {!open && <button className="bg-card px-2 py-1 text-xs" onClick={() => { setSay(""); place({ ...spot, hidden: true }); }}>Umpetin</button>}
-        <button key={hop} aria-expanded={open} aria-label={open ? "Tutup chat Stella" : "Buka chat Stella"}
+        <button key={hop} aria-expanded={open} aria-label={open ? `Tutup chat ${name}` : `Buka chat ${name}`}
           className="buddy-head w-20 touch-none border-0! bg-transparent p-0 shadow-none! select-none"
           onPointerDown={(e) => { dragged.current = false; if (open) return; e.currentTarget.setPointerCapture(e.pointerId); drag.current = { px: e.clientX, py: e.clientY, x: spot.x, y: spot.y, t: e.timeStamp, speed: 0, moved: false }; }}
           onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onDragStart={(e) => e.preventDefault()}
           onClick={() => { if (dragged.current) { dragged.current = false; return; } setOpen(!open); setSay(""); }}>
-          <StellaHead mood={mood} className="w-full" />
+          <Mascot mood={mood} className="w-full" />
         </button>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { StellaHead } from "@/components/mascot/stella";
+import { Mascot } from "@/components/mascot/mascot";
 import type { Bookmark } from "@/lib/bookmarks";
 
 /** Satu kotak per pembatas; klik kotak untuk langsung lanjut ke halaman itu. */
@@ -7,7 +7,7 @@ export function ContinueCard({ marks }: { marks: Bookmark[] }) {
   const list = [...marks].reverse(); // terbaru di depan
   return (
     <section className="mb-6 flex flex-wrap items-start gap-4 border-2 border-ink bg-card p-4 shadow-card sm:p-5">
-      <StellaHead mood="happy" className="w-14 shrink-0 sm:w-16" />
+      <Mascot mood="happy" className="w-14 shrink-0 sm:w-16" />
       <div className="min-w-0 flex-[1_1_12rem]">
         <h2 className="font-display text-xl text-ink">Lanjutin latihan kamu yuk</h2>
         <p className="mt-1 mb-0 text-sm text-muted">
