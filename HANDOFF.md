@@ -4,6 +4,11 @@ Dokumen ini merangkum semua yang sudah diputuskan dan dikerjakan, supaya AI atau
 
 ## 0. Terbaru (24 Des 2026)
 
+- Elektro (`/elektro`, dari Kuliah): Laporan praktikum (tabel, statistik, regresi, grafik, salin ke Excel), Kalkulator (seri/paralel, pembagi, RC/RL/LC, impedansi, daya AC, dB, warna resistor), Konversi awalan, Rumus, Komponen. Data di `module_answers` path `{uid}/elektro`. Logika di `lib/elektro/*` (ada tes). Stella membaca rangkaian dari textarea. BELUM: foto skema, karena chat masih teks saja.
+
+- Pembatas: satu per buku (pembatas baru menggantikan yang lama, `lib/bookmarks.ts`).
+- Mode Kuliah: tombol Kuliah/UTBK di header, tema biru lewat `html[data-mode=kuliah]`. Halaman `/kuliah`: matkul (catatan + rumus, tugas, ujian) dan tab Tugas & ujian. Disimpan di `module_answers` path `{uid}/kuliah`. Belum diuji di browser.
+
 - Timer bisa jeda/lanjut. Pembatas bisa banyak (`lib/bookmarks.ts`, `user_metadata.bookmarks`, maks 20); dasbor punya tombol kiri/kanan. Belum diuji di browser.
 
 - Cubit dua jari di halaman PDF diizinkan (`touch-action: pinch-zoom`), juga di mode coret. Belum diuji di HP; mode buku balik tidak diubah.

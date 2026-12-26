@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { signOut } from "@/app/(auth)/actions";
+import { ModeToggle } from "@/components/mode-toggle";
 import { NavLinks } from "@/components/nav-links";
 import { Button, buttonVariants } from "@/components/ui/button";
 
@@ -37,6 +38,7 @@ export function AppHeader({ user }: { user: { email: string; name: string } | nu
       <div className="flex flex-wrap gap-3">
         {user ? (
           <>
+            <ModeToggle />
             <Link href="/settings" className={buttonVariants({ variant: "outline" })}>
               Pengaturan AI
             </Link>

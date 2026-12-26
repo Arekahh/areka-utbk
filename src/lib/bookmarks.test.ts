@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
 import { bookmarksOf, toggleBookmark } from "./bookmarks";
 
-it("menyimpan lebih dari satu dan membaca data lama", () => {
+it("satu pembatas per buku: pembatas baru menggantikan yang lama", () => {
   const old = bookmarksOf({ bookmark: { path: "a", page: 2 } });
-  const two = toggleBookmark(old, { path: "a", page: 5 });
-  expect(two.bookmarks).toHaveLength(2);
-  expect(toggleBookmark(two.bookmarks, { path: "a", page: 5 }).bookmark).toEqual({ path: "a", page: 2 });
-  expect(bookmarksOf({ bookmarks: [], bookmark: { path: "a", page: 1 } })).toEqual([]);
+  const moved = toggleBookmark(old, { path: "a", page: 5 });
+  expect(moved.bookmarks).toEqual([{ path: "a", page: 5 }]);
+  expect(toggleBookmark(moved.bookmarks, { path: "a", page: 5 }).bookmarks).toEqual([]);
+  expect(toggleBookmark(moved.bookmarks, { path: "b", page: 1 }).bookmarks).toHaveLength(2);
 });

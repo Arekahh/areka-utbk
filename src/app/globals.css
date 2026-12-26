@@ -31,8 +31,8 @@ body {
   margin: 0;
   background:
     radial-gradient(circle at 12% 0%, #f6f8fc 0, rgba(246, 248, 252, 0) 42%),
-    #FFF1F5;
-  color: #44303D;
+    var(--color-bg);
+  color: var(--color-text);
   font-family: var(--font-body);
 }
 
@@ -102,3 +102,19 @@ body { padding-bottom: 6rem; }
 
 /* Layar penuh di Latihan: tidak ada yang menutupi soal */
 .reading .buddy { display: none; }
+
+/* Mode Kuliah: palet biru diambil dari karakter Stella */
+html[data-mode="kuliah"] {
+  --color-bg: #F2F7FD;
+  --color-primary: #2F5FA8;
+  --color-ink: #1E2A4A;
+  --color-accent: #8EC3F0;
+  --color-mid: #4A7FC7;
+  --color-soft: #DCEBFA;
+  --color-line: #E3EDF8;
+  --color-text: #22314F;
+  --color-muted: #56698A;
+  --color-danger: #9b2c3a;
+  --shadow-card: 4px 4px 0 rgba(30, 42, 74, 0.22);
+  --shadow-hero: 6px 6px 0 rgba(30, 42, 74, 0.25);
+}
